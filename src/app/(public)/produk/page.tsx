@@ -3,12 +3,12 @@ import Link from "next/link"
 import { Search } from "lucide-react"
 import { Empty, FilterSelect, Pagination, toOptions } from "@/components/list-tools"
 import { PageHead } from "@/components/layout/page-head"
-import { ProductCard } from "@/components/public/product-card"
+import { ProductCard } from "@/features/publik/components/product-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { KIND_LABEL } from "@/lib/labels"
-import { listPublicProducts, PER_PAGE, publicStats } from "@/services/public"
-import { flat, pageNo, type SearchParams } from "@/services/umkm"
+import { listPublicProducts, PER_PAGE, publicStats } from "@/features/publik/publik.service"
+import { flat, pageNo, type SearchParams } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Katalog produk" }
 

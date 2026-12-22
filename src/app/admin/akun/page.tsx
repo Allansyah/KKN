@@ -1,4 +1,4 @@
-import { PasswordForm } from "@/components/admin/manage-forms"
+import { PasswordForm } from "@/features/auth/components/password-form"
 import { PageHeader } from "@/components/admin/page-header"
 import { requireUser } from "@/lib/auth"
 

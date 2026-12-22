@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client"
 import bcrypt from "bcryptjs"
 import { slugify } from "../src/lib/format"
 import { ADMIN_KKN, ALL_PERMISSIONS, DEFAULT_ADMIN_KKN, SUPER_ADMIN } from "../src/lib/permissions"
-import { seedFormulir } from "../src/services/survei"
+import { seedFormulir } from "../src/features/survei/survei.service"
 
 const prisma = new PrismaClient()
 const KATEGORI: [string, string][] = [

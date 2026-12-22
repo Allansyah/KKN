@@ -3,8 +3,8 @@ import { Brand, Partners } from "@/components/layout/logos"
 import { MENU } from "@/components/layout/menu"
 import { PublicNav } from "@/components/layout/public-nav"
 import { getCurrentUser } from "@/lib/auth"
-import { getSettings } from "@/lib/settings"
-import { adaPeta } from "@/services/public"
+import { getSettings } from "@/features/pengaturan/pengaturan.schema"
+import { adaPeta } from "@/features/publik/publik.service"
 
 // Data berubah kapan saja (publikasi, pencabutan persetujuan), jadi selalu dibaca langsung.
 export const dynamic = "force-dynamic"

@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { getCurrentUser } from "@/lib/auth"
-import { loadSurvey } from "@/services/survei"
+import { loadSurvey } from "@/features/survei/survei.service"
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser()

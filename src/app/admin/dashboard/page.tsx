@@ -1,14 +1,14 @@
 import Link from "next/link"
-import { HBars, MonthBars } from "@/components/admin/charts"
-import { InputButtons } from "@/components/admin/input-buttons"
-import { LocalDrafts } from "@/components/admin/local-drafts"
+import { HBars, MonthBars } from "@/features/laporan/components/charts"
+import { InputButtons } from "@/features/umkm/components/input-buttons"
+import { LocalDrafts } from "@/features/survei/components/local-drafts"
 import { PageHeader, Panel } from "@/components/admin/page-header"
-import { ProgressTable } from "@/components/admin/progress-table"
+import { ProgressTable } from "@/features/laporan/components/progress-table"
 import { requireUser } from "@/lib/auth"
 import { can } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
-import { getStats } from "@/services/stats"
-import { adminWhere } from "@/services/umkm"
+import { getStats } from "@/features/laporan/laporan.service"
+import { adminWhere } from "@/features/umkm/umkm.service"
 
 export default async function Page() {
   const user = await requireUser()

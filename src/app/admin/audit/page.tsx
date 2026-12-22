@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth"
 import { tanggalJam } from "@/lib/format"
 import { AUDIT_LABEL } from "@/lib/labels"
 import { prisma } from "@/lib/prisma"
-import { flat, pageNo, type SearchParams } from "@/services/umkm"
+import { flat, pageNo, type SearchParams } from "@/lib/search-params"
 
 const PER = 50
 const rincian = (m: unknown) => Object.entries((m ?? {}) as Record<string, unknown>).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : String(v)}`).join("; ")

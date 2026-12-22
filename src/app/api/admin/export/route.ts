@@ -9,8 +9,9 @@ import { ASSISTANCE_LABEL, BUSINESS_STATUS_LABEL, LEGAL_LABEL, PUBLICATION_LABEL
 import { can } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
 import { allow } from "@/lib/rate-limit"
-import { adminWhere, flat } from "@/services/umkm"
-import { getStats } from "@/services/stats"
+import { adminWhere } from "@/features/umkm/umkm.service"
+import { flat } from "@/lib/search-params"
+import { getStats } from "@/features/laporan/laporan.service"
 
 const include = {
   category: true, scale: true, enumerator: { select: { name: true } }, survey: true, assistance: true, answers: true,

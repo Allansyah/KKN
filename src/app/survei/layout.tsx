@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { DaftarkanPWA } from "@/components/survei/pwa"
+import { DaftarkanPWA } from "@/features/survei/components/pwa"
 
 /** Halaman di sini statis dan tanpa data, supaya aman disimpan untuk offline. Datanya diambil lewat /api/survei. */
 export const metadata: Metadata = {

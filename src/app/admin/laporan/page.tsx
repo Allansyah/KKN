@@ -1,14 +1,15 @@
 import { Download } from "lucide-react"
-import { HBars, MonthBars } from "@/components/admin/charts"
+import { HBars, MonthBars } from "@/features/laporan/components/charts"
 import { PageHeader, Panel, Stat, StatGrid } from "@/components/admin/page-header"
-import { ProgressTable } from "@/components/admin/progress-table"
-import { UmkmFilters } from "@/components/admin/umkm-filters"
+import { ProgressTable } from "@/features/laporan/components/progress-table"
+import { UmkmFilters } from "@/features/umkm/components/umkm-filters"
 import { query } from "@/components/list-tools"
 import { Button } from "@/components/ui/button"
 import { requireUser } from "@/lib/auth"
 import { can } from "@/lib/permissions"
-import { getStats } from "@/services/stats"
-import { adminWhere, flat, type SearchParams } from "@/services/umkm"
+import { getStats } from "@/features/laporan/laporan.service"
+import { adminWhere } from "@/features/umkm/umkm.service"
+import { flat, type SearchParams } from "@/lib/search-params"
 
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser("report.view")

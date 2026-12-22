@@ -3,7 +3,7 @@ import { z } from "zod"
 import { getCurrentUser } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
-import { submitUmkm } from "@/services/review"
+import { submitUmkm } from "@/features/verifikasi/verifikasi.service"
 
 /** Kirim untuk verifikasi. Dipakai antrean offline, jadi kiriman ulang setelah respons hilang dianggap berhasil. */
 export async function POST(_: Request, { params }: { params: Promise<{ id: string }> }) {

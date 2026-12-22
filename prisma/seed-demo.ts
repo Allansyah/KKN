@@ -5,10 +5,10 @@
 import sharp from "sharp"
 import { prisma } from "../src/lib/prisma"
 import { saveImage } from "../src/lib/storage"
-import { emptyProduct, EMPTY_UMKM, type ProductForm, type UmkmForm } from "../src/lib/validation/umkm"
-import { DEFAULT_SETTINGS, getSettings } from "../src/lib/settings"
-import { publishUmkm, reviewUmkm, submitUmkm } from "../src/services/review"
-import { cleanupImages, saveUmkm } from "../src/services/umkm"
+import { emptyProduct, EMPTY_UMKM, type ProductForm, type UmkmForm } from "../src/features/umkm/umkm.schema"
+import { DEFAULT_SETTINGS, getSettings } from "../src/features/pengaturan/pengaturan.schema"
+import { publishUmkm, reviewUmkm, submitUmkm } from "../src/features/verifikasi/verifikasi.service"
+import { cleanupImages, saveUmkm } from "../src/features/umkm/umkm.service"
 
 async function hapus() {
   const where = { umkm: { isDemo: true } }

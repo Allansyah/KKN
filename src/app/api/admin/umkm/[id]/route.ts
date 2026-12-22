@@ -1,8 +1,8 @@
 import { z } from "zod"
 import { getCurrentUser } from "@/lib/auth"
 import { ConflictError, UserError } from "@/lib/errors"
-import { fotoJawaban, umkmSchema } from "@/lib/validation/umkm"
-import { saveUmkm } from "@/services/umkm"
+import { fotoJawaban, umkmSchema } from "@/features/umkm/umkm.schema"
+import { saveUmkm } from "@/features/umkm/umkm.service"
 
 const body = z.object({ values: umkmSchema, baseRevision: z.number().int().nullable(), clientKey: z.uuid() })
 

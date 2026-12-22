@@ -1,4 +1,4 @@
-import { SurveyForm } from "@/components/survei/survey-form"
+import { SurveyForm } from "@/features/survei/components/survey-form"
 
 export default function Page() {
   return <SurveyForm />

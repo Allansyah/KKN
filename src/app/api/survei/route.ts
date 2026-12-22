@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/auth"
 import { can } from "@/lib/permissions"
-import { loadBekal } from "@/services/survei"
+import { loadBekal } from "@/features/survei/survei.service"
 
 const tanpaCache = { headers: { "Cache-Control": "private, no-store" } }
 

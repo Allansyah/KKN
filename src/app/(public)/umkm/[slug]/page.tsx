@@ -5,13 +5,13 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, Clock, ExternalLink, MapPin, MessageCircle, Star, Store } from "lucide-react"
 import QRCode from "qrcode"
-import { LeafletMap } from "@/components/maps"
-import { ProductCard } from "@/components/public/product-card"
-import { ShareButtons } from "@/components/public/share-buttons"
+import { LeafletMap } from "@/features/peta/components/map"
+import { ProductCard } from "@/features/publik/components/product-card"
+import { ShareButtons } from "@/features/publik/components/share-buttons"
 import { Button } from "@/components/ui/button"
 import { waLink } from "@/lib/format"
 import { BUSINESS_STATUS_LABEL, PLATFORM_LABEL } from "@/lib/labels"
-import { getPublic } from "@/services/public"
+import { getPublic } from "@/features/publik/publik.service"
 
 type Props = { params: Promise<{ slug: string }> }
 const ambil = cache(getPublic)

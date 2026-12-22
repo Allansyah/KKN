@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Partners } from "@/components/layout/logos"
 import { PageHead } from "@/components/layout/page-head"
-import { getSettings } from "@/lib/settings"
+import { getSettings } from "@/features/pengaturan/pengaturan.schema"
 
 export const metadata: Metadata = { title: "Tentang" }
 

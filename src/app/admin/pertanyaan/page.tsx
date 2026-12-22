@@ -1,17 +1,17 @@
 import Link from "next/link"
 import { ArrowDown, ArrowUp, Eye, EyeOff, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react"
-import { deleteFormStep, deleteQuestion, moveFormStep, moveQuestion, resetFormulir, setQuestionActive } from "@/actions/survey"
+import { deleteFormStep, deleteQuestion, moveFormStep, moveQuestion, resetFormulir, setQuestionActive } from "@/features/survei/pertanyaan.actions"
 import { ActionButton } from "@/components/admin/action-button"
 import { PageHeader } from "@/components/admin/page-header"
-import { FormStepDialog, QuestionDialog, SystemFieldDialog } from "@/components/admin/question-dialog"
+import { FormStepDialog, QuestionDialog, SystemFieldDialog } from "@/features/survei/components/question-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { requireUser } from "@/lib/auth"
-import { SISTEM } from "@/lib/form-fields"
+import { SISTEM } from "@/features/survei/form-fields"
 import { CONSENT_TEXT, QUESTION_TYPE_LABEL } from "@/lib/labels"
 import { prisma } from "@/lib/prisma"
-import { langkahForm, seedFormulir } from "@/services/survei"
-import { flat, type SearchParams } from "@/services/umkm"
+import { langkahForm, seedFormulir } from "@/features/survei/survei.service"
+import { flat, type SearchParams } from "@/lib/search-params"
 
 /** Langkah tetap di akhir formulir, tidak bisa diatur dari halaman ini. */
 const AKHIR = [

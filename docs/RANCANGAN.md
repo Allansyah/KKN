@@ -38,17 +38,19 @@ Status publikasi terpisah: `UNPUBLISHED`, `PUBLISHED`, `HIDDEN`. Data hanya bisa
 
 ## Arsitektur
 
+Kode disusun per fitur di `src/features/`. Struktur lengkap, aturan, dan resep pengembangan ada di [DESKRIPSI-SISTEM.md bagian 11](DESKRIPSI-SISTEM.md#11-arsitektur-folder-dan-panduan-developer-baru).
+
 ```
-Browser ── halaman (Server Component) ───────┐
-        ── Server Action (src/actions) ──────┼── src/services ── Prisma ── PostgreSQL
-        ── Route Handler (src/app/api/admin) ┘        └── src/lib/storage ── Cloudinary / uploads
+Browser ── halaman (src/app, Server Component) ─────────────┐
+        ── Server Action (src/features/*/*.actions.ts) ─────┼── src/features/*/*.service.ts ── Prisma ── PostgreSQL
+        ── Route Handler (src/app/api) ─────────────────────┘                 └── src/lib/storage ── Cloudinary / uploads
 ```
 
-- `src/lib/permissions`: satu-satunya tempat aturan hak akses.
-- `src/lib/validation/umkm.ts`: skema Zod yang sama untuk browser dan server.
-- `src/services/public.ts`: satu-satunya pintu data publik. Jangan mengambil data UMKM untuk halaman publik di luar berkas ini, karena penyaringan persetujuan ada di sini.
-- `src/services/review.ts`: perpindahan status.
-- `src/components/forms/use-draft-sync.ts`: autosave, draft lokal, dan konflik.
+- `src/lib/permissions.ts`: satu-satunya tempat aturan hak akses.
+- `src/features/umkm/umkm.schema.ts`: skema Zod yang sama untuk browser dan server.
+- `src/features/publik/publik.service.ts`: satu-satunya pintu data publik. Jangan mengambil data UMKM untuk halaman publik di luar berkas ini, karena penyaringan persetujuan ada di sini.
+- `src/features/verifikasi/verifikasi.service.ts`: perpindahan status.
+- `src/features/survei/use-draft-sync.ts`: autosave, draft lokal, dan konflik.
 
 Cache Components Next.js dimatikan. Pencabutan persetujuan harus langsung berlaku, jadi halaman selalu membaca database.
 

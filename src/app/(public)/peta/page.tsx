@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { PageHead } from "@/components/layout/page-head"
-import { MapExplorer } from "@/components/public/map-explorer"
-import { listPins } from "@/services/public"
+import { MapExplorer } from "@/features/publik/components/map-explorer"
+import { listPins } from "@/features/publik/publik.service"
 
 export const metadata: Metadata = { title: "Peta UMKM" }
 

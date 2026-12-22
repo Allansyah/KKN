@@ -1,12 +1,12 @@
 import Link from "next/link"
 import { Search } from "lucide-react"
-import { LeafletMap } from "@/components/maps"
-import { ProductCard } from "@/components/public/product-card"
-import { FeaturedUmkm } from "@/components/public/umkm-card"
+import { LeafletMap } from "@/features/peta/components/map"
+import { ProductCard } from "@/features/publik/components/product-card"
+import { FeaturedUmkm } from "@/features/publik/components/umkm-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { getSettings } from "@/lib/settings"
-import { listFeatured, listPins, listPublic, listPublicProducts, publicStats } from "@/services/public"
+import { getSettings } from "@/features/pengaturan/pengaturan.schema"
+import { listFeatured, listPins, listPublic, listPublicProducts, publicStats } from "@/features/publik/publik.service"
 
 function Kepala({ title, href, link }: { title: string; href: string; link: string }) {
   return (

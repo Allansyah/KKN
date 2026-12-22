@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation"
 import { PageHeader } from "@/components/admin/page-header"
-import { UmkmForm } from "@/components/forms/umkm-form"
+import { UmkmForm } from "@/features/survei/components/umkm-form"
 import { requireUser } from "@/lib/auth"
-import { loadSurvey } from "@/services/survei"
+import { loadSurvey } from "@/features/survei/survei.service"
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()

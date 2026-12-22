@@ -1,7 +1,7 @@
-import { SettingsForm } from "@/components/admin/manage-forms"
+import { SettingsForm } from "@/features/pengaturan/components/settings-form"
 import { PageHeader } from "@/components/admin/page-header"
 import { requireUser } from "@/lib/auth"
-import { getSettings } from "@/lib/settings"
+import { getSettings } from "@/features/pengaturan/pengaturan.schema"
 
 export default async function Page() {
   await requireUser("settings.manage")

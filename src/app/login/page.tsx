@@ -1,12 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { LoginForm } from "@/components/forms/login-form"
+import { LoginForm } from "@/features/auth/components/login-form"
 import { Brand, Partners } from "@/components/layout/logos"
-import { LeafletMap } from "@/components/maps"
+import { LeafletMap } from "@/features/peta/components/map"
 import { getCurrentUser } from "@/lib/auth"
 import { tujuanMasuk } from "@/lib/format"
-import { listPins } from "@/services/public"
+import { listPins } from "@/features/publik/publik.service"
 
 export const metadata: Metadata = { title: "Masuk", robots: { index: false } }
 

@@ -3,12 +3,13 @@ import Link from "next/link"
 import { Search } from "lucide-react"
 import { Empty, FilterSelect, Pagination, toOptions } from "@/components/list-tools"
 import { PageHead } from "@/components/layout/page-head"
-import { CardGrid } from "@/components/public/umkm-card"
+import { CardGrid } from "@/features/publik/components/umkm-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { KIND_LABEL } from "@/lib/labels"
-import { listPublic, PER_PAGE, PUBLIC_WHERE, publicStats } from "@/services/public"
-import { areaOptions, flat, pageNo, type SearchParams } from "@/services/umkm"
+import { listPublic, PER_PAGE, PUBLIC_WHERE, publicStats } from "@/features/publik/publik.service"
+import { areaOptions } from "@/features/umkm/umkm.service"
+import { flat, pageNo, type SearchParams } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Katalog UMKM" }
 

@@ -2,6 +2,7 @@
 
 Next.js 16 (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL, Auth.js, Leaflet.
 
+- [Deskripsi lengkap sistem](docs/DESKRIPSI-SISTEM.md): fitur, alur bisnis, route, data, hak akses (untuk diskusi pengembangan)
 - [Rancangan sistem](docs/RANCANGAN.md): alur, ERD, arsitektur, keamanan
 - [Panduan pengelola](docs/PANDUAN-ADMIN.md): cara mendata, verifikasi, serah terima
 
@@ -21,6 +22,7 @@ npm run dev               # http://localhost:3000
 |---|---|
 | `npm run db:demo` / `npm run db:demo:hapus` | Membuat / menghapus data contoh berawalan `[DEMO]` |
 | `npm test` | Uji otomatis memakai database terpisah berakhiran `_test` |
+| `npm run check` | Wajib sebelum commit: cek tipe, lint (termasuk aturan arsitektur), dan semua tes |
 | `npm run typecheck`, `npm run lint` | Pemeriksaan kode |
 | `npm run db:migrate` | Membuat migrasi setelah mengubah `prisma/schema.prisma` |
 | `npm run backup` | Backup database dan foto ke `backups/` |
@@ -55,5 +57,5 @@ Petugas mendata lewat `/survei`, yang bisa dipasang di HP dan dipakai tanpa inte
 - **Wajib HTTPS.** Tanpa HTTPS, pemasangan, mode offline, dan GPS tidak aktif (kecuali di `localhost`).
 - Mode offline hanya aktif di hasil build: `npm run build`, lalu `npm run start`. Di `npm run dev` service worker sengaja dimatikan.
 - `public/sw.js` hanya mencakup `/survei`. Yang disimpan: kerangka halaman, berkas statis, dan ubin peta yang pernah dilihat. Respons `/api` dan halaman `/admin` tidak disimpan.
-- Isian tersimpan di localStorage dan foto di IndexedDB sampai diterima server (`src/lib/offline/`).
+- Isian tersimpan di localStorage dan foto di IndexedDB sampai diterima server (`src/features/survei/offline/`).
 - Ikon ada di `public/ikon/`, pengaturan aplikasi di `public/survei.webmanifest`.

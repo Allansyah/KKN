@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ChevronLeft, ChevronRight, SearchX } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NativeSelect } from "@/components/ui/native-select"
-import type { Filter } from "@/services/umkm"
+import type { Filter } from "@/lib/search-params"
 
 export function query(f: Filter, ubah: Filter = {}) {
   const p = new URLSearchParams()
