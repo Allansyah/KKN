@@ -1,0 +1,442 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VerificationStatus {
+  DRAFT
+  PENDING
+  REVISION
+  VERIFIED
+  REJECTED
+}
+
+enum PublicationStatus {
+  UNPUBLISHED
+  PUBLISHED
+  HIDDEN
+}
+
+enum BusinessStatus {
+  ACTIVE
+  TEMPORARILY_CLOSED
+  INACTIVE
+}
+
+/// Dipakai untuk NIB, sertifikat halal, dan PIRT/izin lain.
+enum LegalStatus {
+  UNKNOWN
+  NONE
+  IN_PROGRESS
+  OWNED
+}
+
+enum ImageType {
+  MAIN
+  STOREFRONT
+  PRODUCT
+  PACKAGING
+  PRODUCTION
+  OTHER
+}
+
+enum ProductKind {
+  PRODUCT
+  SERVICE
+}
+
+enum Availability {
+  AVAILABLE
+  OUT_OF_STOCK
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  TIKTOK
+  WEBSITE
+  SHOPEE
+  TOKOPEDIA
+  TIKTOK_SHOP
+  OTHER
+}
+
+enum ConsentType {
+  PROFILE
+  BUSINESS_PHOTO
+  PRODUCT_PHOTO
+  WHATSAPP
+  SOCIAL_LINKS
+  LOCATION
+  OWNER_NAME
+  ADMIN_DATA
+}
+
+enum AssistanceType {
+  NIB
+  LEGALITY
+  DIGITAL_PROMOTION
+  PACKAGING
+  TRAINING
+  ONLINE_MARKETING
+}
+
+enum QuestionType {
+  SHORT_TEXT
+  LONG_TEXT
+  NUMBER
+  SINGLE_CHOICE
+  MULTI_CHOICE
+  YES_NO
+  PHOTO
+}
+
+enum AssistanceStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique // SUPER_ADMIN | ADMIN_KKN
+  description String
+  permissions String[] // lihat src/lib/permissions; SUPER_ADMIN selalu punya semua izin
+  users       User[]
+}
+
+model User {
+  id             String   @id @default(uuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  roleId         String
+  isActive       Boolean  @default(true)
+  /// Dinaikkan saat sandi berubah atau akun dinonaktifkan, sehingga sesi lama tidak berlaku.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  role          Role              @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  umkm          Umkm[]            @relation("enumerator")
+  umkmUpdated   Umkm[]            @relation("updatedBy")
+  umkmVerified  Umkm[]            @relation("verifiedBy")
+  umkmPublished Umkm[]            @relation("publishedBy")
+  consents      BusinessConsent[]
+  reviews       VerificationLog[]
+  auditLogs     AuditLog[]
+
+  @@index([roleId])
+}
+
+model Category {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  color       String  @default("#176B45") // warna pin di peta
+  isActive    Boolean @default(true)
+  umkm        Umkm[]
+}
+
+/// Skala usaha (mikro, kecil, menengah). Internal, tidak tampil di publik.
+model BusinessScale {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+  umkm        Umkm[]
+}
+
+model Umkm {
+  id              String         @id @default(uuid()) // dibuat di perangkat petugas agar sinkronisasi ulang tidak menggandakan data
+  slug            String         @unique
+  businessName    String
+  brand           String?
+  ownerName       String?
+  privatePhone    String? // PRIVAT
+  categoryId      String?
+  subcategory     String?
+  scaleId         String? // internal
+  /// Produk bisa dipasarkan secara digital. null = belum diketahui. Internal.
+  onlineReady     Boolean?
+  description     String?
+  establishedYear Int?
+  businessStatus  BusinessStatus @default(ACTIVE)
+
+  address     String?
+  rt          String?
+  rw          String?
+  kelurahan   String  @default("Medokan Semampir")
+  kecamatan   String  @default("Sukolilo")
+  city        String  @default("Surabaya")
+  landmark    String?
+  latitude    Float?
+  longitude   Float?
+  isHomeBased Boolean @default(false)
+
+  nibStatus          LegalStatus @default(UNKNOWN)
+  nibNumber          String? // PRIVAT
+  halalStatus        LegalStatus @default(UNKNOWN)
+  permitStatus       LegalStatus @default(UNKNOWN)
+  otherCertification String? // PRIVAT
+
+  whatsapp       String? // publik hanya bila consent WHATSAPP
+  altPhone       String? // PRIVAT
+  acceptsOnline  Boolean  @default(false)
+  acceptsWalkIn  Boolean  @default(false)
+  hasDelivery    Boolean  @default(false)
+  hasPickup      Boolean  @default(false)
+  deliveryArea   String?
+  openDays       String[]
+  openTime       String?
+  closeTime      String?
+  paymentMethods String[]
+
+  verificationStatus VerificationStatus @default(DRAFT)
+  publicationStatus  PublicationStatus  @default(UNPUBLISHED)
+  isFeatured         Boolean            @default(false)
+  isDemo             Boolean            @default(false)
+
+  enumeratorId  String
+  updatedById   String
+  verifiedById  String?
+  publishedById String?
+
+  submittedAt DateTime?
+  verifiedAt  DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  /// Kunci optimistik: mencegah dua orang saling menimpa tanpa sadar.
+  revision      Int     @default(1)
+  lastClientKey String?
+
+  category         Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  scale            BusinessScale?       @relation(fields: [scaleId], references: [id], onDelete: Restrict)
+  enumerator       User                 @relation("enumerator", fields: [enumeratorId], references: [id], onDelete: Restrict)
+  updatedBy        User                 @relation("updatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  verifiedBy       User?                @relation("verifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+  publishedBy      User?                @relation("publishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+  products         Product[]
+  images           BusinessImage[]
+  socialLinks      BusinessSocialLink[]
+  consents         BusinessConsent[]
+  survey           BusinessSurvey?
+  verificationLogs VerificationLog[]
+  assistance       AssistanceRequest[]
+  answers          SurveyAnswer[]
+
+  @@index([publicationStatus, verificationStatus, deletedAt])
+  @@index([categoryId])
+  @@index([enumeratorId, verificationStatus])
+  @@index([rw, rt])
+  @@index([createdAt])
+}
+
+model Product {
+  id                 String       @id @default(uuid())
+  umkmId             String
+  name               String
+  kind               ProductKind  @default(PRODUCT)
+  category           String?
+  description        String?
+  price              Int? // rupiah
+  priceUnit          String?
+  showPrice          Boolean      @default(false) // persetujuan menampilkan harga
+  variants           String[]
+  availability       Availability @default(AVAILABLE)
+  acceptsCustomOrder Boolean      @default(false)
+  acceptsPreorder    Boolean      @default(false)
+  isFeatured         Boolean      @default(false)
+  isPublished        Boolean      @default(true)
+  /// Produk yang ditambahkan ke UMKM yang sudah tayang, menunggu disetujui pemegang izin publikasi.
+  needsReview        Boolean      @default(false)
+  sortOrder          Int          @default(0)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  deletedAt          DateTime?
+
+  umkm   Umkm           @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+  images ProductImage[]
+
+  @@index([umkmId, deletedAt])
+  @@index([isPublished, deletedAt])
+}
+
+model ProductImage {
+  id         String  @id @default(uuid())
+  productId  String
+  imageUrl   String
+  storageKey String
+  altText    String?
+  sortOrder  Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([storageKey])
+}
+
+model BusinessImage {
+  id         String    @id @default(uuid())
+  umkmId     String
+  imageUrl   String
+  storageKey String
+  imageType  ImageType
+  altText    String?
+  sortOrder  Int       @default(0)
+
+  umkm Umkm @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+
+  @@index([umkmId])
+  @@index([storageKey])
+}
+
+model BusinessSocialLink {
+  id       String         @id @default(uuid())
+  umkmId   String
+  platform SocialPlatform
+  url      String
+
+  umkm Umkm @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+
+  @@unique([umkmId, platform])
+}
+
+model BusinessConsent {
+  id             String      @id @default(uuid())
+  umkmId         String
+  consentType    ConsentType
+  isGranted      Boolean
+  consentVersion String
+  recordedById   String
+  recordedAt     DateTime    @default(now())
+
+  umkm       Umkm @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+  recordedBy User @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([umkmId, consentType])
+}
+
+/// Catatan survei; seluruh isinya internal.
+model BusinessSurvey {
+  id                     String   @id @default(uuid())
+  umkmId                 String   @unique
+  surveyDate             DateTime @default(now())
+  challenges             String?
+  hopes                  String?
+  notes                  String?
+  completenessPercentage Int      @default(0)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  umkm Umkm @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+}
+
+model AssistanceRequest {
+  id             String           @id @default(uuid())
+  umkmId         String
+  assistanceType AssistanceType
+  status         AssistanceStatus @default(OPEN)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  umkm Umkm @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+
+  @@unique([umkmId, assistanceType])
+}
+
+/// Pertanyaan survei tambahan yang diatur admin. categoryIds kosong = berlaku untuk semua kategori.
+model SurveyQuestion {
+  id          String         @id @default(uuid())
+  label       String
+  hint        String?
+  type        QuestionType
+  options     String[]
+  required    Boolean        @default(false)
+  categoryIds String[]
+  isActive    Boolean        @default(true)
+  sortOrder   Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  answers     SurveyAnswer[]
+  /// Kelompok pertanyaan. Kosong berarti "Pertanyaan lainnya".
+  groupId     String?
+  group       QuestionGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@index([groupId])
+}
+
+/// Kategori pertanyaan survei, misalnya "Pemasaran" atau "Produksi". Tampil sebagai judul bagian di langkah Survei.
+model QuestionGroup {
+  id        String           @id @default(uuid())
+  name      String           @unique
+  sortOrder Int              @default(0)
+  createdAt DateTime         @default(now())
+  questions SurveyQuestion[]
+}
+
+/// Jawaban pertanyaan survei tambahan. Seluruhnya internal.
+model SurveyAnswer {
+  id         String   @id @default(uuid())
+  umkmId     String
+  questionId String
+  value      Json
+  /// Kunci foto yang dirujuk jawaban ini, supaya file tidak ikut terhapus saat pembersihan.
+  imageKeys  String[]
+  updatedAt  DateTime @updatedAt
+
+  umkm     Umkm           @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+  question SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([umkmId, questionId])
+  @@index([questionId])
+}
+
+/// Riwayat setiap keputusan verifikasi dan publikasi.
+model VerificationLog {
+  id                  String             @id @default(uuid())
+  umkmId              String
+  reviewerId          String
+  previousStatus      VerificationStatus
+  newStatus           VerificationStatus
+  previousPublication PublicationStatus
+  newPublication      PublicationStatus
+  notes               String?
+  createdAt           DateTime           @default(now())
+
+  umkm     Umkm @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+  reviewer User @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([umkmId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([action, entityId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

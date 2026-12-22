@@ -1,0 +1,21 @@
+{
+  "id": "/survei",
+  "name": "Survei UMKM Medokan Semampir",
+  "short_name": "Survei UMKM",
+  "description": "Pendataan UMKM Kelurahan Medokan Semampir untuk petugas lapangan.",
+  "lang": "id",
+  "start_url": "/survei",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f9fc",
+  "theme_color": "#084070",
+  "icons": [
+    { "src": "/ikon/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/ikon/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/ikon/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Data UMKM baru", "url": "/survei/isi", "icons": [{ "src": "/ikon/192.png", "sizes": "192x192" }] }
+  ]
+}

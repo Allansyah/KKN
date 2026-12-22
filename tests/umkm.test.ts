@@ -1,0 +1,259 @@
+import "./setup"
+import assert from "node:assert/strict"
+import { after, before, beforeEach, test } from "node:test"
+import sharp from "sharp"
+import { DEFAULT_ADMIN_KKN, can, canAddProduct, canEditUmkm, needsProductReview, type Actor } from "../src/lib/permissions"
+import { tujuanMasuk } from "../src/lib/format"
+import { prisma } from "../src/lib/prisma"
+import { DEFAULT_SETTINGS } from "../src/lib/settings"
+import { readLocalImage, saveImage } from "../src/lib/storage"
+import { emptyProduct, EMPTY_UMKM, umkmSchema, urlValid, type UmkmForm } from "../src/lib/validation/umkm"
+import { getPublic, listPins, listPublic, listPublicProducts } from "../src/services/public"
+import { hideUmkm, publishUmkm, reviewUmkm, submitUmkm } from "../src/services/review"
+import { getStats } from "../src/services/stats"
+import { loadBekal, pertanyaanAktif } from "../src/services/survei"
+import { adminWhere, saveUmkm } from "../src/services/umkm"
+
+let kkn: Actor, kkn2: Actor, bos: Actor, categoryId: string
+const key = () => crypto.randomUUID()
+const semuaSetuju = Object.fromEntries(Object.keys(EMPTY_UMKM.consents).map((k) => [k, true])) as UmkmForm["consents"]
+
+const isi = (ubah: Partial<UmkmForm> = {}): UmkmForm => umkmSchema.parse({
+  ...EMPTY_UMKM, businessName: "Warung Uji", ownerName: "NAMA-RAHASIA", privatePhone: "081200000001", whatsapp: "0812-0000-0002", altPhone: "081200000003",
+  categoryId, description: "Deskripsi yang cukup panjang", address: "ALAMAT-RAHASIA", rt: "2", rw: "3", latitude: -7.3, longitude: 112.78,
+  nibStatus: "OWNED", nibNumber: "1234567890123", challenges: "KENDALA-RAHASIA", notes: "CATATAN-RAHASIA",
+  products: [{ ...emptyProduct(), name: "Nasi", price: 15000 }], social: { ...EMPTY_UMKM.social, INSTAGRAM: "https://instagram.com/rahasia" },
+  consents: semuaSetuju, ...ubah,
+})
+async function sampaiTerbit(values: UmkmForm) {
+  const id = key()
+  const { revision } = await saveUmkm(kkn, id, values, 0, key())
+  await submitUmkm(kkn, id)
+  await reviewUmkm(bos, id, { decision: "VERIFIED", notes: "", revision })
+  await publishUmkm(bos, id, DEFAULT_SETTINGS.criteria)
+  return prisma.umkm.findUniqueOrThrow({ where: { id } })
+}
+
+before(async () => {
+  const [{ db }] = await prisma.$queryRaw<{ db: string }[]>`select current_database() as db`
+  assert.match(db, /_test$/)
+})
+beforeEach(async () => {
+  await prisma.$executeRawUnsafe(`TRUNCATE "AuditLog","Umkm","Category","User","Role","SiteSetting","SurveyQuestion","QuestionGroup","BusinessScale" CASCADE`)
+  const buat = async (role: string, email: string, permissions: string[]): Promise<Actor> => {
+    const u = await prisma.user.create({ data: { name: email, email, passwordHash: "x", role: { connectOrCreate: { where: { name: role }, create: { name: role, description: role, permissions } } } } })
+    return { id: u.id, role, permissions }
+  }
+  kkn = await buat("ADMIN_KKN", "a", DEFAULT_ADMIN_KKN)
+  kkn2 = await buat("ADMIN_KKN", "b", DEFAULT_ADMIN_KKN)
+  bos = await buat("SUPER_ADMIN", "c", [])
+  categoryId = (await prisma.category.create({ data: { name: "Kuliner", slug: "kuliner" } })).id
+})
+after(() => prisma.$disconnect())
+
+test("draft cukup nama usaha; pengiriman menolak data belum lengkap; NIB tidak wajib", async () => {
+  const id = key()
+  await saveUmkm(kkn, id, { ...EMPTY_UMKM, businessName: "Baru" }, 0, key())
+  await assert.rejects(submitUmkm(kkn, id), /Belum lengkap/)
+  const { revision } = await saveUmkm(kkn, id, isi({ nibStatus: "NONE", nibNumber: "" }), 1, key())
+  assert.equal(revision, 2)
+  await submitUmkm(kkn, id)
+})
+
+test("nomor telepon dan RT/RW dinormalkan", async () => {
+  const id = key()
+  await saveUmkm(kkn, id, isi(), 0, key())
+  const u = await prisma.umkm.findUniqueOrThrow({ where: { id } })
+  assert.deepEqual([u.whatsapp, u.rt, u.rw], ["6281200000002", "02", "03"])
+})
+
+test("kiriman ulang tidak menggandakan; perubahan orang lain menjadi konflik", async () => {
+  const id = key(), klien = key()
+  await saveUmkm(kkn, id, isi(), 0, klien)
+  await saveUmkm(kkn, id, isi(), 0, klien) // respons pertama hilang, dikirim lagi
+  assert.equal(await prisma.umkm.count(), 1)
+  assert.equal(await prisma.product.count({ where: { deletedAt: null } }), 1)
+  await saveUmkm(bos, id, isi({ businessName: "Versi bos" }), 2, key())
+  await assert.rejects(saveUmkm(kkn, id, isi(), 2, klien), { name: "Error", constructor: (await import("../src/lib/errors")).ConflictError })
+  await saveUmkm(kkn, id, isi({ businessName: "Sengaja timpa" }), null, klien)
+})
+
+test("RBAC: petugas hanya mengubah miliknya dan terkunci setelah dikirim", async () => {
+  const id = key()
+  await saveUmkm(kkn, id, isi(), 0, key())
+  await assert.rejects(saveUmkm(kkn2, id, isi(), 1, key()), /tidak dapat Anda ubah/)
+  assert.equal(await prisma.umkm.count({ where: adminWhere(kkn2, {}) }), 0)
+  assert.equal(await prisma.umkm.count({ where: adminWhere(kkn2, { enumerator: kkn.id, trash: "1" }) }), 0)
+  await submitUmkm(kkn, id)
+  await assert.rejects(saveUmkm(kkn, id, isi(), 1, key()), /tidak dapat Anda ubah/)
+  await assert.rejects(reviewUmkm(kkn, id, { decision: "VERIFIED", notes: "", revision: 1 }), /tidak punya hak/)
+  await assert.rejects(publishUmkm(kkn, id, DEFAULT_SETTINGS.criteria), /tidak punya hak/)
+  assert.equal(can({ ...kkn, permissions: ["user.manage"] }, "user.manage"), false)
+  assert.equal(canEditUmkm(bos, { enumeratorId: kkn.id, verificationStatus: "VERIFIED", deletedAt: null }), true)
+})
+
+test("alur verifikasi: revisi wajib beralasan, verified tidak otomatis terbit, riwayat tercatat", async () => {
+  const id = key()
+  await saveUmkm(kkn, id, isi(), 0, key())
+  await submitUmkm(kkn, id)
+  await assert.rejects(reviewUmkm(bos, id, { decision: "REVISION", notes: "", revision: 1 }), /alasan/)
+  await reviewUmkm(bos, id, { decision: "REVISION", notes: "Foto buram", revision: 1 })
+  const { revision } = await saveUmkm(kkn, id, isi(), 1, key())
+  await submitUmkm(kkn, id)
+  await assert.rejects(reviewUmkm(bos, id, { decision: "VERIFIED", notes: "", revision: 1 }), /sudah berubah/)
+  await reviewUmkm(bos, id, { decision: "VERIFIED", notes: "", revision })
+  assert.equal((await listPublic({}, 1)).total, 0)
+  await assert.rejects(publishUmkm(bos, id, []), /kriteria/)
+  await publishUmkm(bos, id, DEFAULT_SETTINGS.criteria)
+  assert.equal((await listPublic({}, 1)).total, 1)
+  await hideUmkm(bos, id, "Diminta pemilik")
+  assert.equal((await listPublic({}, 1)).total, 0)
+  assert.equal(await prisma.verificationLog.count({ where: { umkmId: id } }), 6)
+})
+
+test("data privat tidak pernah keluar walau semua persetujuan diberikan", async () => {
+  const u = await sampaiTerbit(isi())
+  const keluar = JSON.stringify([await getPublic(u.slug), await listPublic({}, 1), await listPins(), await listPublicProducts({}, 1)])
+  for (const rahasia of ["6281200000001", "6281200000003", "1234567890123", "KENDALA-RAHASIA", "CATATAN-RAHASIA", "nibStatus", "15000"]) {
+    assert.ok(!keluar.includes(rahasia), `${rahasia} bocor`)
+  }
+  assert.ok(keluar.includes("6281200000002") && keluar.includes("ALAMAT-RAHASIA"))
+})
+
+test("tiap persetujuan berdiri sendiri; hanya PROFILE berarti sisanya tersembunyi", async () => {
+  const foto = await saveImage(await sharp({ create: { width: 20, height: 20, channels: 3, background: "red" } }).png().toBuffer())
+  const gambar = { ...foto, altText: "" }
+  const u = await sampaiTerbit(isi({
+    consents: { ...EMPTY_UMKM.consents, PROFILE: true, ADMIN_DATA: true }, landmark: "PATOKAN-RAHASIA",
+    images: [{ ...gambar, imageType: "MAIN" }], products: [{ ...emptyProduct(), name: "Nasi", images: [gambar] }],
+  }))
+  const keluar = JSON.stringify([await getPublic(u.slug), await listPublic({}, 1), await listPublicProducts({}, 1)])
+  for (const r of ["6281200000002", "ALAMAT-RAHASIA", "PATOKAN-RAHASIA", "NAMA-RAHASIA", "instagram", "-7.3", foto.key, '"rt":"02"']) assert.ok(!keluar.includes(r), `${r} bocor`)
+  assert.equal((await listPins()).length, 0)
+  assert.equal((await listPublic({ area: "03-02" }, 1)).total, 0, "filter RT membuka lokasi")
+  assert.equal((await listPublic({ area: "03" }, 1)).total, 1)
+})
+
+test("mencabut persetujuan profil langsung menarik data dari publik", async () => {
+  const u = await sampaiTerbit(isi())
+  await saveUmkm(bos, u.id, isi({ consents: { ...semuaSetuju, PROFILE: false } }), u.revision, key())
+  assert.equal(await getPublic(u.slug), null)
+  assert.equal((await listPublicProducts({}, 1)).total, 0)
+})
+
+test("tanpa persetujuan profil tidak bisa terbit; kembali ke revisi menyembunyikan", async () => {
+  await assert.rejects(sampaiTerbit(isi({ consents: { ...semuaSetuju, PROFILE: false } })), /belum menyetujui/)
+  const u = await sampaiTerbit(isi())
+  await reviewUmkm(bos, u.id, { decision: "REVISION", notes: "Cek ulang", revision: u.revision })
+  assert.equal((await prisma.umkm.findUniqueOrThrow({ where: { id: u.id } })).publicationStatus, "HIDDEN")
+})
+
+test("produk tidak bisa dibajak ke UMKM lain; foto terhapus hanya bila tak dirujuk", async () => {
+  const a = key(), b = key()
+  const foto = { ...(await saveImage(await sharp({ create: { width: 9, height: 9, channels: 3, background: "blue" } }).png().toBuffer())), altText: "" }
+  const va = isi({ images: [{ ...foto, imageType: "MAIN" }] })
+  await saveUmkm(kkn, a, va, 0, key())
+  await assert.rejects(saveUmkm(kkn2, b, isi({ products: va.products }), 0, key()), /tidak cocok/)
+  assert.equal(await prisma.umkm.count(), 1)
+  await saveUmkm(kkn2, b, isi({ images: [{ ...foto, imageType: "OTHER" }] }), 0, key())
+  await saveUmkm(kkn2, b, isi(), 1, key())
+  assert.ok(await readLocalImage(foto.key), "foto milik UMKM lain ikut terhapus")
+  await saveUmkm(kkn, a, isi(), 1, key())
+  assert.equal(await readLocalImage(foto.key), null)
+})
+
+test("foto dikodekan ulang, EXIF dibuang, file palsu ditolak", async () => {
+  const jpg = await sharp({ create: { width: 3000, height: 10, channels: 3, background: "red" } }).withExif({ IFD0: { Copyright: "RAHASIA" } }).jpeg().toBuffer()
+  const meta = await sharp((await readLocalImage((await saveImage(jpg)).key))!).metadata()
+  assert.deepEqual([meta.format, meta.width, meta.exif], ["webp", 1600, undefined])
+  await assert.rejects(saveImage(Buffer.from("<script>alert(1)</script>")))
+  assert.equal(await readLocalImage("../../.env"), null)
+})
+
+test("setelah masuk hanya boleh kembali ke mode survei, bukan ke situs lain", () => {
+  const id = "0b8f4a52-1c1d-4e57-9d0e-1f2a3b4c5d6e"
+  assert.equal(tujuanMasuk("/survei"), "/survei")
+  assert.equal(tujuanMasuk(`/survei/isi?id=${id}`), `/survei/isi?id=${id}`)
+  for (const x of [null, "https://jahat.id", "//jahat.id", "/survei/../admin", "/survei@jahat.id", "/survei\n//jahat.id"]) assert.equal(tujuanMasuk(x), "/admin/dashboard")
+})
+
+test("daftar tugas di HP tidak memuat kontak, alamat, atau nama pemilik", async () => {
+  await saveUmkm(kkn, key(), isi(), 0, key())
+  const b = await loadBekal({ ...kkn, name: "x" })
+  assert.ok(b.tugas.length)
+  assert.deepEqual(Object.keys(b.tugas[0]).sort(), ["id", "lengkap", "name", "rt", "rw", "status", "tayang"])
+})
+
+test("validasi tautan", () => {
+  assert.ok(urlValid("https://www.instagram.com/usaha", "INSTAGRAM"))
+  for (const u of ["javascript:alert(1)", "http://instagram.com/x", "https://instagram.com.jahat.id/x", "https://a@instagram.com", "instagram"]) assert.ok(!urlValid(u, "INSTAGRAM"), u)
+})
+
+test("statistik dihitung dari data nyata dan autosave digabung di audit log", async () => {
+  const id = key(), klien = key()
+  await saveUmkm(kkn, id, isi(), 0, klien)
+  await saveUmkm(kkn, id, isi({ brand: "A" }), 1, klien)
+  await saveUmkm(kkn, id, isi({ brand: "B", landmark: "C" }), 2, klien)
+  assert.equal(await prisma.auditLog.count({ where: { action: "UMKM_UPDATE" } }), 1)
+  const s = await getStats(adminWhere(bos, {}))
+  assert.equal(s.total, 1)
+  assert.equal(s.verification.find((x) => x.key === "DRAFT")!.total, 1)
+  assert.deepEqual(s.byArea, [{ name: "RW 03 / RT 02", total: 1 }])
+})
+
+test("jawaban survei tambahan dicocokkan dengan pertanyaan aktif, dan pertanyaan wajib menahan pengiriman", async () => {
+  const pilih = await prisma.surveyQuestion.create({ data: { label: "Omzet per bulan", type: "SINGLE_CHOICE", options: ["< 5 juta", ">= 5 juta"], required: true, categoryIds: [] } })
+  const mati = await prisma.surveyQuestion.create({ data: { label: "Lama", type: "SHORT_TEXT", options: [], isActive: false, categoryIds: [] } })
+  const id = key()
+  await saveUmkm(kkn, id, isi(), 0, key())
+  await assert.rejects(submitUmkm(kkn, id), /Pertanyaan survei belum dijawab: Omzet per bulan/)
+  await assert.rejects(saveUmkm(kkn, id, isi({ answers: { [pilih.id]: "karangan" } }), null, key()), /tidak sesuai/)
+  await saveUmkm(kkn, id, isi({ answers: { [pilih.id]: ">= 5 juta", [mati.id]: "diselipkan", [key()]: "asing" } }), null, key())
+  const a = await prisma.surveyAnswer.findMany({ where: { umkmId: id } })
+  assert.deepEqual(a.map((x) => [x.questionId, x.value]), [[pilih.id, ">= 5 juta"]])
+  await submitUmkm(kkn, id)
+  // Jawaban internal tidak pernah ikut ke halaman publik.
+  await reviewUmkm(bos, id, { decision: "VERIFIED", notes: "", revision: (await prisma.umkm.findUniqueOrThrow({ where: { id } })).revision })
+  await publishUmkm(bos, id, DEFAULT_SETTINGS.criteria)
+  const u = await prisma.umkm.findUniqueOrThrow({ where: { id } })
+  assert.ok(!JSON.stringify(await getPublic(u.slug)).includes(">= 5 juta"))
+})
+
+test("pertanyaan survei urut per kategori pertanyaan, yang tanpa kategori di akhir", async () => {
+  const [b, a] = await Promise.all([prisma.questionGroup.create({ data: { name: "Produksi", sortOrder: 1 } }), prisma.questionGroup.create({ data: { name: "Pemasaran", sortOrder: 0 } })])
+  const q = (label: string, sortOrder: number, groupId: string | null) => prisma.surveyQuestion.create({ data: { label, type: "SHORT_TEXT", options: [], categoryIds: [], sortOrder, groupId } })
+  await q("Tanpa kategori", 0, null)
+  await q("Produksi 1", 1, b.id)
+  await q("Pemasaran 2", 3, a.id)
+  await q("Pemasaran 1", 2, a.id)
+  assert.deepEqual((await pertanyaanAktif()).map((x) => [x.label, x.group]), [
+    ["Pemasaran 1", "Pemasaran"], ["Pemasaran 2", "Pemasaran"], ["Produksi 1", "Produksi"], ["Tanpa kategori", null],
+  ])
+  // Kategori dihapus: pertanyaannya tetap ada, pindah ke tanpa kategori.
+  await prisma.questionGroup.delete({ where: { id: b.id } })
+  assert.equal((await prisma.surveyQuestion.findFirstOrThrow({ where: { label: "Produksi 1" } })).groupId, null)
+})
+
+test("produk yang terlupa bisa ditambah ke data terkirim, dan menunggu persetujuan bila UMKM sudah tayang", async () => {
+  const u = await sampaiTerbit(isi())
+  assert.ok(!canEditUmkm(kkn, u))
+  assert.ok(canAddProduct(kkn, u))
+  assert.ok(!canAddProduct(kkn2, u))
+  assert.ok(needsProductReview(kkn, u))
+  assert.ok(!needsProductReview(bos, u))
+  await prisma.product.create({ data: { umkmId: u.id, name: "PRODUK-TERTAHAN", needsReview: true } })
+  const tampil = async () => JSON.stringify([await getPublic(u.slug), await listPublicProducts({}, 1), await listPublic({}, 1)])
+  assert.ok(!(await tampil()).includes("PRODUK-TERTAHAN"))
+  await prisma.product.updateMany({ where: { name: "PRODUK-TERTAHAN" }, data: { needsReview: false } })
+  assert.ok((await tampil()).includes("PRODUK-TERTAHAN"))
+})
+
+test("angka tampil di website di dashboard sama dengan halaman publik", async () => {
+  await sampaiTerbit(isi())
+  await saveUmkm(kkn, key(), isi({ businessName: "Masih draft" }), 0, key())
+  const s = await getStats({})
+  const p = await listPublic({}, 1)
+  assert.equal(s.total, 2)
+  assert.equal(s.publicTotal, p.total)
+  assert.equal(s.publicTotal, 1)
+})

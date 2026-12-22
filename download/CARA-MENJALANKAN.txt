@@ -1,0 +1,20 @@
+PETA UMKM MEDOKAN SEMAMPIR - LENGKAP (TAHAP 1-5)
+================================================
+
+peta-umkm-medokan-semampir-lengkap.zip : kode sumber lengkap (tanpa node_modules dan tanpa .env berisi kredensial)
+uji-tahap1.sh, uji-tahap-2-5.sh        : skrip uji penerimaan (dev server harus hidup)
+uji-wa.ts                              : uji format pesan WhatsApp (bun scripts/uji-wa.ts)
+README.md                              : dokumentasi proyek
+
+Langkah:
+1. Ekstrak zip, salin .env.example menjadi .env, isi:
+   DATABASE_URL="file:./db/custom.db"
+   AUTH_SECRET=""          -> openssl rand -base64 32
+   ADMIN_USERNAME=""       -> username admin pertama
+   ADMIN_PASSWORD=""       -> kata sandi admin pertama (min. 8 karakter)
+   SURVEYOR_USERNAME=""    -> opsional, surveyor awal
+   SURVEYOR_PASSWORD=""
+2. bun install
+3. bunx prisma db push
+4. bun run db:seed        (8 kategori, RW 01-08, 6 UMKM contoh)
+5. bun run dev            -> http://localhost:3000

@@ -1,0 +1,43 @@
+export const rupiah = (n: number) => "Rp " + n.toLocaleString("id-ID")
+
+const zona = { timeZone: "Asia/Jakarta" } as const
+export const tanggal = (d: Date | string) =>
+  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", ...zona }).format(new Date(d))
+export const tanggalJam = (d: Date | string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", ...zona,
+  }).format(new Date(d))
+
+/** 0812..., +62 812..., 62812... menjadi 62812... */
+export function normalizePhone(s: string): string {
+  const d = s.replace(/[\s\-().+]/g, "")
+  return d.startsWith("0") ? "62" + d.slice(1) : d
+}
+
+export function slugify(s: string): string {
+  return s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "umkm"
+}
+
+/** crypto.randomUUID tidak tersedia di http non-localhost, jadi sediakan cadangan. */
+export function uuid(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("")
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
+export function waLink(phone: string, produk?: string): string {
+  const teks = produk
+    ? `Halo, saya menemukan usaha Anda melalui Direktori UMKM Medokan Semampir. Saya tertarik dengan ${produk}.`
+    : "Halo, saya menemukan usaha Anda melalui Direktori UMKM Medokan Semampir. Saya tertarik dengan produk yang tersedia."
+  return `https://wa.me/${phone}?text=${encodeURIComponent(teks)}`
+}
+
+export const wilayah = (rw?: string | null, rt?: string | null) =>
+  [rt && `RT ${rt}`, rw && `RW ${rw}`].filter(Boolean).join(" / ")
+
+/** Tujuan setelah masuk. Hanya mode survei yang diizinkan, supaya tautan login tidak bisa mengarah ke situs lain. */
+export const tujuanMasuk = (ke: unknown) =>
+  typeof ke === "string" && /^\/survei(\/isi\?id=[0-9a-f-]{36})?$/.test(ke) ? ke : "/admin/dashboard"

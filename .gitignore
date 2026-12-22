@@ -1,0 +1,13 @@
+skills/
+node_modules/
+
+.next/
+.env
+db/
+uploads/
+dev.log
+*.tsbuildinfo
+next-env.d.ts
+backups/
+.hallmark/
+.taste-skill/
