@@ -3,13 +3,42 @@
 import { useEffect, useRef, useState } from "react"
 import "leaflet/dist/leaflet.css"
 import type * as L from "leaflet"
+import { BATAS_WILAYAH, GAYA_PETA, dalamBatas } from "@/lib/wilayah"
 
 export type Pin = { slug: string; name: string; address: string | null; latitude: number; longitude: number; category: string; color: string }
 type Titik = { lat: number; lng: number }
 
-const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, batas wilayah OSM (ODbL)'
 const KOSONG: Pin[] = []
-const PUSAT: Titik = { lat: -7.307, lng: 112.785 }
+
+/** Token warna CSS menjadi warna yang dipahami SVG Leaflet (rgb/hex), lewat kanvas. */
+function warnaToken(token: string) {
+  const el = document.createElement("span")
+  el.style.color = `var(${token})`
+  document.body.append(el)
+  const ctx = document.createElement("canvas").getContext("2d")!
+  ctx.fillStyle = getComputedStyle(el).color
+  el.remove()
+  return ctx.fillStyle
+}
+
+/** Hanya wilayah kelurahan yang terlihat: area luar ditutup, garis batas digambar, geser dan zoom dikunci. */
+function pasangWilayah(leaf: typeof L, map: L.Map) {
+  const dunia: [number, number][] = [[-90, -180], [-90, 180], [90, 180], [90, -180]]
+  leaf.polygon([dunia, BATAS_WILAYAH], {
+    stroke: false, fillColor: warnaToken(GAYA_PETA.luar.warna), fillOpacity: GAYA_PETA.luar.kepekatan, interactive: false,
+  }).addTo(map)
+  const batas = leaf.polygon(BATAS_WILAYAH, {
+    color: warnaToken(GAYA_PETA.batas.warna), weight: GAYA_PETA.batas.tebal, dashArray: GAYA_PETA.batas.putus || undefined, fill: false, interactive: false,
+  }).addTo(map)
+  const kotak = batas.getBounds()
+  map.fitBounds(kotak, { animate: false })
+  map.setMaxBounds(kotak.pad(GAYA_PETA.ruangGeser))
+  // Zoom terjauh: seluruh kelurahan pas di layar. Dihitung ulang bila ukuran peta berubah.
+  const kunciZoom = () => map.setMinZoom(map.getBoundsZoom(kotak, false))
+  kunciZoom()
+  map.on("resize", kunciZoom)
+}
 
 function ikon(leaf: typeof L, warna: string, ukuran: number) {
   return leaf.divIcon({
@@ -43,11 +72,13 @@ export default function LeafletMapInner({ pins = KOSONG, picked, onPick, classNa
       // leaflet.markercluster v2 (ESM): kelas diimpor langsung, bukan menempel di L.
       const { MarkerClusterGroup } = await import("leaflet.markercluster")
       if (lepas || !wadah.current) return
-      map = leaf.map(wadah.current, { center: PUSAT, zoom: 15, scrollWheelZoom: scroll, dragging: !(labels && leaf.Browser.mobile) })
-      leaf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: ATRIBUSI, maxZoom: 19, crossOrigin: "anonymous" }).addTo(map)
+      map = leaf.map(wadah.current, { scrollWheelZoom: scroll, dragging: !(labels && leaf.Browser.mobile), maxBoundsViscosity: 1, maxZoom: GAYA_PETA.zoomMaks })
+      leaf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: ATRIBUSI, maxZoom: GAYA_PETA.zoomMaks, crossOrigin: "anonymous" }).addTo(map)
+      pasangWilayah(leaf, map)
       const grup = new MarkerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 40 }) as unknown as L.LayerGroup
       map.addLayer(grup)
-      map.on("click", (e: L.LeafletMouseEvent) => onPickRef.current?.(e.latlng.lat, e.latlng.lng))
+      // Area di luar kelurahan tertutup, jadi ketukan di sana tidak menaruh pin.
+      map.on("click", (e: L.LeafletMouseEvent) => { if (dalamBatas(e.latlng.lat, e.latlng.lng)) onPickRef.current?.(e.latlng.lat, e.latlng.lng) })
       setSiap({ leaf, map, grup })
     })()
     return () => {

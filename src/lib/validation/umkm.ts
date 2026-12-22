@@ -5,6 +5,7 @@ import {
 } from "@/lib/labels"
 import { cekSistem, lengkapi } from "@/lib/form-fields"
 import { normalizePhone, uuid } from "@/lib/format"
+import { dalamBatas } from "@/lib/wilayah"
 
 /** Skema ini longgar (boleh kosong) supaya draft selalu bisa disimpan; kelengkapan dicek di `submitIssues`. */
 const teks = (maks: number) => z.string().trim().max(maks, `Maksimal ${maks} karakter`)
@@ -195,5 +196,5 @@ export function completeness(d: UmkmForm): number {
   return Math.round((cek.filter(Boolean).length / cek.length) * 100)
 }
 
-/** Kotak wilayah perkiraan, hanya untuk peringatan salah titik (bukan batas resmi kelurahan). */
-export const dalamWilayah = (lat: number, lng: number) => lat >= -7.34 && lat <= -7.28 && lng >= 112.75 && lng <= 112.82
+/** Titik di dalam batas Kelurahan Medokan Semampir (data OpenStreetMap), untuk peringatan salah titik. */
+export const dalamWilayah = (lat: number, lng: number) => dalamBatas(lat, lng)

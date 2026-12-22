@@ -46,7 +46,7 @@ export function TitikPeta({ label, hint }: { label: string; hint?: string }) {
           {ada && <Button type="button" size="lg" variant="ghost" className="-mr-4" onClick={() => pasang(null, null)}><X />Hapus titik</Button>}
         </div>
         {ada && !dalamWilayah(lat, lng) && (
-          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Titik ini tampaknya di luar sekitar Medokan Semampir. Periksa lagi sebelum melanjutkan.</p>
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Titik ini di luar batas Kelurahan Medokan Semampir. Periksa lagi sebelum melanjutkan.</p>
         )}
         <details className="rounded-lg border bg-card">
           <summary className="flex min-h-13 cursor-pointer items-center px-4 font-semibold">Koordinat dan kelurahan</summary>
