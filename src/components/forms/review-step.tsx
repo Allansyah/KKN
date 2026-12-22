@@ -17,7 +17,7 @@ export function ReviewStep({ categories, scales, questions, goTo }: {
   const c = d.consents
   const baris: [string, string, boolean][] = [
     ["Nama usaha", d.businessName, c.PROFILE],
-    ["Kategori", [categories.find((k) => k.id === d.categoryId)?.name, d.subcategory].filter(Boolean).join(", "), c.PROFILE],
+    ["Kategori", categories.find((k) => k.id === d.categoryId)?.name ?? "", c.PROFILE],
     ["Deskripsi", d.description, c.PROFILE],
     ["Status usaha", BUSINESS_STATUS_LABEL[d.businessStatus], c.PROFILE],
     ["Nama pemilik", d.ownerName, c.PROFILE && c.OWNER_NAME],

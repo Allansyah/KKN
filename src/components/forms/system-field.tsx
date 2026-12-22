@@ -29,7 +29,6 @@ export function IsianSistemField({ k, label, hint, categories, scales }: {
     case "ownerName": return <TextField name="ownerName" label={label} hint={hint} autoCapitalize="words" autoComplete="off" />
     case "privatePhone": return <TextField name="privatePhone" label={label} hint={hint} internal type="tel" placeholder="0812..." />
     case "categoryId": return <SelectField name="categoryId" label={label} hint={hint} placeholder="Pilih kategori" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
-    case "subcategory": return <TextField name="subcategory" label={label} hint={hint} placeholder="Contoh: Katering" />
     case "scaleId": return <Skala label={label} hint={hint} scales={scales} />
     case "onlineReady": return <SelectField name="onlineReady" label={label} hint={hint} internal options={opsi(ONLINE_READY_LABEL)} />
     case "establishedYear": return <TextField name="establishedYear" label={label} hint={hint} number="decimal" placeholder="2019" />

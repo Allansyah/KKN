@@ -120,7 +120,7 @@ export async function getPublic(slug: string) {
   const u = await prisma.umkm.findFirst({
     where: { ...PUBLIC_WHERE, slug },
     select: {
-      ...cardSelect, ownerName: true, brand: true, subcategory: true, establishedYear: true, landmark: true,
+      ...cardSelect, ownerName: true, brand: true, establishedYear: true, landmark: true,
       acceptsOnline: true, acceptsWalkIn: true, hasDelivery: true, hasPickup: true, deliveryArea: true,
       openDays: true, openTime: true, closeTime: true, paymentMethods: true,
       socialLinks: { select: { platform: true, url: true } },
@@ -134,7 +134,7 @@ export async function getPublic(slug: string) {
     ownerName: ok.has("OWNER_NAME") ? u.ownerName : null,
     landmark: ok.has("LOCATION") ? u.landmark : null,
     socialLinks: ok.has("SOCIAL_LINKS") ? u.socialLinks : [],
-    brand: u.brand, subcategory: u.subcategory, establishedYear: u.establishedYear,
+    brand: u.brand, establishedYear: u.establishedYear,
     acceptsOnline: u.acceptsOnline, acceptsWalkIn: u.acceptsWalkIn, hasDelivery: u.hasDelivery, hasPickup: u.hasPickup,
     deliveryArea: u.deliveryArea, openDays: u.openDays, openTime: u.openTime, closeTime: u.closeTime,
     paymentMethods: u.paymentMethods,

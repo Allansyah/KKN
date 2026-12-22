@@ -72,7 +72,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </div>
           )}
           <Panel title="Identitas"><Data rows={[
-            ["Pemilik", u.ownerName], ["Kontak pemilik (internal)", u.privatePhone], ["Kategori", [u.category?.name, u.subcategory].filter(Boolean).join(", ")],
+            ["Pemilik", u.ownerName], ["Kontak pemilik (internal)", u.privatePhone], ["Kategori", u.category?.name],
             ["Merek", u.brand], ["Tahun mulai", u.establishedYear],
             ["Skala usaha (internal)", u.scale?.name], ["Bisa dipasarkan online (internal)", u.onlineReady === null ? null : ya(u.onlineReady)], ["Status usaha", BUSINESS_STATUS_LABEL[u.businessStatus]], ["Deskripsi", u.description],
           ]} /></Panel>

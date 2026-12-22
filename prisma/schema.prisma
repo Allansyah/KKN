@@ -161,7 +161,6 @@ model Umkm {
   ownerName       String?
   privatePhone    String? // PRIVAT
   categoryId      String?
-  subcategory     String?
   scaleId         String? // internal
   /// Produk bisa dipasarkan secara digital. null = belum diketahui. Internal.
   onlineReady     Boolean?

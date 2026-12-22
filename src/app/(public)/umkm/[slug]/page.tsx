@@ -38,7 +38,7 @@ export default async function Page({ params }: Props) {
           <div className="min-w-0 lg:pb-20">
             <Link href="/umkm" className="tautan"><ArrowLeft className="size-4" />Katalog UMKM</Link>
             <h1 className="mt-6 text-display font-extrabold lg:mt-8">{u.businessName}</h1>
-            <p className="mt-5 text-lead text-di-navy">{[u.category?.name, u.subcategory].filter(Boolean).join(", ")}</p>
+            <p className="mt-5 text-lead text-di-navy">{u.category?.name}</p>
             {(u.isFeatured || u.businessStatus !== "ACTIVE") && (
               <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-semibold">
                 {u.isFeatured && <span className="inline-flex items-center gap-2"><Star className="size-5 fill-langit text-langit" aria-hidden />UMKM unggulan</span>}

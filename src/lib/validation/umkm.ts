@@ -83,7 +83,6 @@ export const umkmSchema = z.object({
   ownerName: teks(80),
   privatePhone: telepon,
   categoryId: z.string().max(40),
-  subcategory: teks(60),
   scaleId: z.string().max(40),
   onlineReady: z.enum(keys(ONLINE_READY_LABEL)),
   establishedYear: z.number("Tahun harus angka").int().min(1900, "Tahun tidak valid")
@@ -145,7 +144,7 @@ export const emptyProduct = (): ProductForm => ({
 })
 
 export const EMPTY_UMKM: UmkmForm = {
-  businessName: "", ownerName: "", privatePhone: "", categoryId: "", subcategory: "", scaleId: "", onlineReady: "", establishedYear: null,
+  businessName: "", ownerName: "", privatePhone: "", categoryId: "", scaleId: "", onlineReady: "", establishedYear: null,
   brand: "", description: "", businessStatus: "ACTIVE",
   address: "", rt: "", rw: "", kelurahan: "Medokan Semampir", kecamatan: "Sukolilo", city: "Surabaya",
   landmark: "", latitude: null, longitude: null, isHomeBased: false,

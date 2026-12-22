@@ -28,7 +28,7 @@ export const toProductForm = (p: FullProduct): ProductForm => ({
 export function toForm(u: Full): UmkmForm {
   return {
     businessName: u.businessName, ownerName: u.ownerName ?? "", privatePhone: u.privatePhone ?? "",
-    categoryId: u.categoryId ?? "", subcategory: u.subcategory ?? "", establishedYear: u.establishedYear,
+    categoryId: u.categoryId ?? "", establishedYear: u.establishedYear,
     scaleId: u.scaleId ?? "", onlineReady: u.onlineReady === null ? "" : u.onlineReady ? "YA" : "BELUM",
     brand: u.brand ?? "", description: u.description ?? "", businessStatus: u.businessStatus,
     address: u.address ?? "", rt: u.rt ?? "", rw: u.rw ?? "", kelurahan: u.kelurahan, kecamatan: u.kecamatan,
@@ -56,7 +56,7 @@ const duaDigit = (s: string) => (s ? s.padStart(2, "0") : null)
 function scalars(d: UmkmForm) {
   return {
     businessName: d.businessName, brand: kosong(d.brand), ownerName: kosong(d.ownerName),
-    privatePhone: nomor(d.privatePhone), categoryId: kosong(d.categoryId), subcategory: kosong(d.subcategory),
+    privatePhone: nomor(d.privatePhone), categoryId: kosong(d.categoryId),
     scaleId: kosong(d.scaleId), onlineReady: d.onlineReady === "" ? null : d.onlineReady === "YA",
     description: kosong(d.description), establishedYear: d.establishedYear, businessStatus: d.businessStatus,
     address: kosong(d.address), rt: duaDigit(d.rt), rw: duaDigit(d.rw),

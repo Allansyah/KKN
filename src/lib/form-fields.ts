@@ -35,33 +35,32 @@ export const ISIAN_SISTEM: IsianSistem[] = [
   { key: "brand", step: "IDENTITAS", label: "Merek atau brand", jenis: "Teks singkat", bisaWajib: true },
   { key: "ownerName", step: "IDENTITAS", label: "Nama pemilik", jenis: "Teks singkat", wajib: true, bisaWajib: true, dampak: "Daftar UMKM dan ekspor tidak menampilkan nama pemilik untuk data baru." },
   { key: "privatePhone", step: "IDENTITAS", label: "Nomor kontak pemilik", jenis: "Nomor telepon", wajib: true, bisaWajib: true, dampak: "Admin tidak punya nomor untuk menghubungi pemilik usaha baru." },
-  { key: "categoryId", step: "IDENTITAS", label: "Kategori usaha", jenis: "Pilihan dari data master", wajib: true, kunci: true },
-  { key: "subcategory", step: "IDENTITAS", label: "Subkategori", jenis: "Teks singkat", bisaWajib: true },
-  { key: "scaleId", step: "IDENTITAS", label: "Skala usaha", jenis: "Pilihan dari data master", bisaWajib: true, dampak: "Grafik skala usaha di Ringkasan tidak terisi untuk data baru." },
+  { key: "categoryId", step: "IDENTITAS", label: "Kategori usaha", jenis: "Pilih dari daftar", wajib: true, kunci: true },
+  { key: "scaleId", step: "IDENTITAS", label: "Skala usaha", jenis: "Pilih dari daftar", bisaWajib: true, dampak: "Grafik skala usaha di Ringkasan tidak terisi untuk data baru." },
   { key: "onlineReady", step: "IDENTITAS", label: "Produk bisa dipasarkan secara online", jenis: "Pilih satu", bisaWajib: true },
   { key: "establishedYear", step: "IDENTITAS", label: "Tahun mulai usaha", jenis: "Angka", bisaWajib: true },
   { key: "businessStatus", step: "IDENTITAS", label: "Status usaha", jenis: "Pilih satu" },
   { key: "description", step: "IDENTITAS", label: "Deskripsi usaha", hint: "Apa yang dijual, keunikan, dan siapa pelanggannya", jenis: "Teks panjang", wajib: true, bisaWajib: true, penuh: true, dampak: "Kartu UMKM di katalog tampil tanpa deskripsi." },
   { key: "fotoUtama", step: "IDENTITAS", label: IMAGE_TYPE_LABEL.MAIN, jenis: "Foto", bisaWajib: true, penuh: true, dampak: "Kartu UMKM di katalog tampil tanpa foto." },
 
-  { key: "titikPeta", step: "LOKASI", label: "Titik lokasi di peta", hint: "Ketuk peta untuk menaruh pin, lalu geser bila perlu.", jenis: "Blok peta (GPS, peta, koordinat)", bisaWajib: true, penuh: true, dampak: "UMKM baru tidak punya titik, jadi tidak muncul di halaman Peta." },
+  { key: "titikPeta", step: "LOKASI", label: "Titik lokasi di peta", hint: "Ketuk peta untuk menaruh pin, lalu geser bila perlu.", jenis: "Titik di peta", bisaWajib: true, penuh: true, dampak: "UMKM baru tidak punya titik, jadi tidak muncul di halaman Peta." },
   { key: "address", step: "LOKASI", label: "Alamat lokasi berjualan atau melayani pelanggan", hint: "Bukan otomatis alamat rumah pemilik", jenis: "Teks singkat", wajib: true, bisaWajib: true, penuh: true, dampak: "Halaman UMKM baru tampil tanpa alamat." },
-  { key: "rtRw", step: "LOKASI", label: "RT dan RW", jenis: "Blok RT dan RW", wajib: true, bisaWajib: true, penuh: true, dampak: "Filter wilayah, progres per RW, dan grafik wilayah tidak terisi untuk data baru." },
+  { key: "rtRw", step: "LOKASI", label: "RT dan RW", jenis: "RT dan RW", wajib: true, bisaWajib: true, penuh: true, dampak: "Filter wilayah, progres per RW, dan grafik wilayah tidak terisi untuk data baru." },
   { key: "landmark", step: "LOKASI", label: "Patokan lokasi", jenis: "Teks singkat", bisaWajib: true, penuh: true },
   { key: "isHomeBased", step: "LOKASI", label: "Usaha rumahan (lokasi usaha sama dengan rumah pemilik)", jenis: "Centang", penuh: true },
 
-  { key: "nib", step: "LEGALITAS", label: "NIB", hint: "NIB tidak wajib. Website ini hanya mencatat statusnya dan tidak menerbitkan NIB.", jenis: "Blok status dan nomor NIB", penuh: true },
+  { key: "nib", step: "LEGALITAS", label: "NIB", hint: "NIB tidak wajib. Website ini hanya mencatat statusnya dan tidak menerbitkan NIB.", jenis: "Status dan nomor NIB", penuh: true },
   { key: "halalStatus", step: "LEGALITAS", label: "Sertifikat halal", jenis: "Pilih satu" },
   { key: "permitStatus", step: "LEGALITAS", label: "PIRT atau izin lain yang relevan", jenis: "Pilih satu" },
   { key: "otherCertification", step: "LEGALITAS", label: "Sertifikasi lain", jenis: "Teks singkat", bisaWajib: true, penuh: true },
 
-  { key: "produk", step: "PRODUK", label: "Produk atau jasa", hint: "Satu UMKM boleh punya banyak produk atau jasa.", jenis: "Blok daftar produk", wajib: true, bisaWajib: true, penuh: true, dampak: "UMKM baru tidak punya produk di katalog produk." },
+  { key: "produk", step: "PRODUK", label: "Produk atau jasa", hint: "Satu UMKM boleh punya banyak produk atau jasa.", jenis: "Daftar produk", wajib: true, bisaWajib: true, penuh: true, dampak: "UMKM baru tidak punya produk di katalog produk." },
 
   { key: "whatsapp", step: "PEMESANAN", label: "Nomor WhatsApp bisnis", hint: "Tampil ke publik hanya bila disetujui di langkah Persetujuan", jenis: "Nomor telepon", bisaWajib: true, dampak: "Tombol pesan lewat WhatsApp tidak muncul untuk UMKM baru." },
   { key: "altPhone", step: "PEMESANAN", label: "Nomor telepon alternatif", jenis: "Nomor telepon", bisaWajib: true },
-  { key: "caraPesan", step: "PEMESANAN", label: "Cara pemesanan", jenis: "Blok centang (online, langsung, antar, ambil)", penuh: true },
+  { key: "caraPesan", step: "PEMESANAN", label: "Cara pemesanan", jenis: "Centang beberapa", penuh: true },
   { key: "deliveryArea", step: "PEMESANAN", label: "Area pengiriman", jenis: "Teks singkat", bisaWajib: true, penuh: true },
-  { key: "jamBuka", step: "PEMESANAN", label: "Jam buka dan tutup", jenis: "Blok jam", bisaWajib: true, penuh: true },
+  { key: "jamBuka", step: "PEMESANAN", label: "Jam buka dan tutup", jenis: "Jam buka dan tutup", bisaWajib: true, penuh: true },
   { key: "openDays", step: "PEMESANAN", label: "Hari operasional", jenis: "Pilih beberapa", bisaWajib: true, penuh: true },
   { key: "paymentMethods", step: "PEMESANAN", label: "Metode pembayaran yang diterima", jenis: "Pilih beberapa", bisaWajib: true, penuh: true },
 
@@ -110,7 +109,7 @@ export function cekSistem(key: string, d: UmkmForm, label: string): string | nul
     case "jamBuka": return kosong(d.openTime && d.closeTime)
     case "fotoUtama": return kosong(d.images.some((i) => i.imageType === "MAIN"))
     case "openDays": case "paymentMethods": case "assistance": return kosong(d[key].length)
-    case "brand": case "subcategory": case "scaleId": case "onlineReady": case "landmark": case "otherCertification":
+    case "brand": case "scaleId": case "onlineReady": case "landmark": case "otherCertification":
     case "whatsapp": case "altPhone": case "deliveryArea": case "challenges": case "hopes": case "notes":
       return kosong(teks(d[key]))
   }

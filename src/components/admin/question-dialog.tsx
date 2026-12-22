@@ -13,19 +13,21 @@ const PILIHAN = ["SINGLE_CHOICE", "MULTI_CHOICE"]
 type Kategori = { id: string; name: string }
 type Langkah = Kategori & { key: string | null }
 
-export function QuestionDialog({ value, categories, steps, terkunci, children }: {
+export function QuestionDialog({ value, categories, steps, terkunci, stepId, children }: {
   value?: QuestionInput; categories: Kategori[]
+  /** Langkah awal untuk pertanyaan baru. Bawaan: Survei. */
+  stepId?: string
   /** Langkah formulir tempat pertanyaan bisa ditaruh. */
   steps: Langkah[]
   /** Sudah ada jawaban: jenis jawaban tidak bisa diganti. */
   terkunci?: boolean
   children: React.ReactNode
 }) {
-  return <Modal title={value ? "Edit pertanyaan" : "Tambah pertanyaan"} trigger={children}>{(t) => <Isi awal={value} categories={categories} steps={steps} terkunci={terkunci} tutup={t} />}</Modal>
+  return <Modal title={value ? "Ubah pertanyaan" : "Tambah pertanyaan"} trigger={children}>{(t) => <Isi awal={value} categories={categories} steps={steps} terkunci={terkunci} stepId={stepId} tutup={t} />}</Modal>
 }
 
-function Isi({ awal, categories, steps, terkunci, tutup }: { awal?: QuestionInput; categories: Kategori[]; steps: Langkah[]; terkunci?: boolean; tutup: () => void }) {
-  const [d, setD] = useState<QuestionInput>(awal ?? { id: null, label: "", hint: "", type: "SHORT_TEXT", options: [], required: false, categoryIds: [], isActive: true, stepId: steps.find((l) => l.key === "SURVEI")?.id ?? null })
+function Isi({ awal, categories, steps, terkunci, stepId, tutup }: { awal?: QuestionInput; categories: Kategori[]; steps: Langkah[]; terkunci?: boolean; stepId?: string; tutup: () => void }) {
+  const [d, setD] = useState<QuestionInput>(awal ?? { id: null, label: "", hint: "", type: "SHORT_TEXT", options: [], required: false, categoryIds: [], isActive: true, stepId: stepId ?? steps.find((l) => l.key === "SURVEI")?.id ?? null })
   const [opsi, setOpsi] = useState((awal?.options ?? []).join("\n"))
   const { sibuk, jalan } = useSave(tutup)
   const semua = d.categoryIds.length === 0
@@ -83,7 +85,7 @@ function IsiLangkah({ awal, tutup }: { awal?: FormStepInput; tutup: () => void }
       <FieldShell id="l-nama" label="Nama langkah" hint="Contoh: Keuangan, Pemasaran, Produksi">
         <Input id="l-nama" required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </FieldShell>
-      {!awal && <p className="text-sm text-muted-foreground">Langkah baru tampil di formulir setelah diisi minimal satu isian aktif. Isian bisa dipindah ke sini lewat tombol Edit.</p>}
+      {!awal && <p className="text-sm text-muted-foreground">Langkah baru tampil di formulir setelah diisi minimal satu isian aktif. Isian bisa dipindah ke sini lewat tombol Ubah.</p>}
       <Simpan sibuk={sibuk}>Simpan langkah</Simpan>
     </form>
   )
@@ -93,7 +95,7 @@ function IsiLangkah({ awal, tutup }: { awal?: FormStepInput; tutup: () => void }
 export function SystemFieldDialog({ value, steps, bisaWajib, children }: {
   value: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; children: React.ReactNode
 }) {
-  return <Modal title="Edit isian" trigger={children}>{(t) => <IsiSistem awal={value} steps={steps} bisaWajib={bisaWajib} tutup={t} />}</Modal>
+  return <Modal title="Ubah isian" trigger={children}>{(t) => <IsiSistem awal={value} steps={steps} bisaWajib={bisaWajib} tutup={t} />}</Modal>
 }
 
 function IsiSistem({ awal, steps, bisaWajib, tutup }: { awal: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; tutup: () => void }) {

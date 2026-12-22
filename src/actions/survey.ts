@@ -150,12 +150,14 @@ export async function deleteQuestion(id: string): Promise<Result> {
 export async function moveQuestion(id: string, arah: -1 | 1): Promise<Result> {
   return run(async () => {
     await authorize("survey.manage")
-    const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) }, select: { stepId: true } })
+    const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) }, select: { stepId: true, isActive: true } })
     const survei = (await langkahForm()).find((s) => s.key === "SURVEI")!.id
     const where = !q.stepId || q.stepId === survei ? { OR: [{ stepId: null }, { stepId: survei }] } : { stepId: q.stepId }
-    const semua = await prisma.surveyQuestion.findMany({ where, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } })
-    const i = semua.findIndex((q) => q.id === id)
-    const j = i + (arah === 1 ? 1 : -1)
+    const semua = await prisma.surveyQuestion.findMany({ where, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, isActive: true } })
+    const i = semua.findIndex((x) => x.id === id)
+    // Tetangga dengan status tampil yang sama: yang tampil dan yang disembunyikan didaftar terpisah di halaman admin.
+    let j = i + arah
+    while (j >= 0 && j < semua.length && semua[j].isActive !== q.isActive) j += arah
     if (i < 0 || j < 0 || j >= semua.length) return
     ;[semua[i], semua[j]] = [semua[j], semua[i]]
     await prisma.$transaction(semua.map((q, n) => prisma.surveyQuestion.update({ where: { id: q.id }, data: { sortOrder: n } })))
