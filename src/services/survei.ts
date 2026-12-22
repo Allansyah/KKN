@@ -1,3 +1,4 @@
+import { KUNCI_BAWAAN, LANGKAH_BAWAAN } from "@/lib/form-steps"
 import { can, canEditUmkm, type Actor } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
 import { EMPTY_UMKM } from "@/lib/validation/umkm"
@@ -12,17 +13,24 @@ const skalaAktif = (tambahan = "") => prisma.businessScale.findMany({
   where: { OR: [{ isActive: true }, { id: tambahan }] }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, description: true },
 })
 /** Pertanyaan survei tambahan yang aktif, dalam urutan tampil. */
-/** Urut per kategori pertanyaan, lalu urutan di dalamnya. Pertanyaan tanpa kategori di akhir. */
-export async function pertanyaanAktif() {
-  const rows = await prisma.surveyQuestion.findMany({
-    where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, label: true, hint: true, type: true, options: true, required: true, categoryIds: true, group: { select: { name: true, sortOrder: true } } },
-  })
-  const urut = (g: { sortOrder: number } | null) => g?.sortOrder ?? Number.MAX_SAFE_INTEGER
-  return rows
-    .map((q, i) => ({ q, i }))
-    .sort((a, b) => urut(a.q.group) - urut(b.q.group) || a.i - b.i)
-    .map(({ q: { group, ...q } }) => ({ ...q, group: group?.name ?? null }))
+export const pertanyaanAktif = () => prisma.surveyQuestion.findMany({
+  where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  select: { id: true, label: true, hint: true, type: true, options: true, required: true, categoryIds: true, stepId: true },
+})
+
+/** Langkah formulir berurutan. Langkah bawaan yang belum ada dibuat dulu, jadi aman di database baru. */
+export async function langkahForm() {
+  const ada = await prisma.formStep.findMany({ where: { key: { not: null } }, select: { key: true, name: true } })
+  const kurang = KUNCI_BAWAAN.filter((k) => !ada.some((s) => s.key === k))
+  if (kurang.length) {
+    const nama = new Set(ada.map((s) => s.name))
+    await prisma.formStep.createMany({
+      // Nama bawaan bisa sudah dipakai langkah buatan admin; beri tanda supaya tetap unik.
+      data: kurang.map((k) => ({ key: k, name: nama.has(LANGKAH_BAWAAN[k]) ? `${LANGKAH_BAWAAN[k]} (bawaan)` : LANGKAH_BAWAAN[k], sortOrder: KUNCI_BAWAAN.indexOf(k) })),
+      skipDuplicates: true,
+    })
+  }
+  return prisma.formStep.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, key: true, name: true, hidden: true } })
 }
 
 /** Isi awal formulir pendataan. `null` bila pengguna tidak boleh mengubah data ini. */
@@ -38,21 +46,22 @@ export async function loadSurvey(user: Petugas, id: string) {
     categories: await kategoriAktif(u?.categoryId ?? ""),
     scales: await skalaAktif(u?.scaleId ?? ""),
     questions: await pertanyaanAktif(),
+    steps: await langkahForm(),
   }
 }
 export type Survei = NonNullable<Awaited<ReturnType<typeof loadSurvey>>> & { user: { id: string; name: string } }
 
 /** Daftar tugas petugas beserta data master untuk formulir. Dipakai offline di perangkat, jadi sengaja tanpa kontak, alamat, atau nama pemilik. */
 export async function loadBekal(user: Petugas) {
-  const [categories, scales, questions, rows] = await Promise.all([
-    kategoriAktif(), skalaAktif(), pertanyaanAktif(),
+  const [categories, scales, questions, steps, rows] = await Promise.all([
+    kategoriAktif(), skalaAktif(), pertanyaanAktif(), langkahForm(),
     prisma.umkm.findMany({
       where: { enumeratorId: user.id, deletedAt: null }, orderBy: { updatedAt: "desc" }, take: 200,
       select: { id: true, businessName: true, rw: true, rt: true, verificationStatus: true, publicationStatus: true, survey: { select: { completenessPercentage: true } } },
     }),
   ])
   return {
-    user: { id: user.id, name: user.name }, categories, scales, questions,
+    user: { id: user.id, name: user.name }, categories, scales, questions, steps,
     tugas: rows.map((r) => ({ id: r.id, name: r.businessName, rw: r.rw, rt: r.rt, status: r.verificationStatus, tayang: r.publicationStatus === "PUBLISHED", lengkap: r.survey?.completenessPercentage ?? 0 })),
   }
 }

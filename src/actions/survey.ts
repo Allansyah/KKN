@@ -7,7 +7,9 @@ import { audit } from "@/lib/audit"
 import { authorize } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
 import { QUESTION_TYPE_LABEL, keys } from "@/lib/labels"
+import { BISA_DISEMBUNYIKAN } from "@/lib/form-steps"
 import { prisma } from "@/lib/prisma"
+import { langkahForm } from "@/services/survei"
 
 const segar = () => revalidatePath("/admin", "layout")
 const PILIHAN = ["SINGLE_CHOICE", "MULTI_CHOICE"]
@@ -21,7 +23,7 @@ const pertanyaanSchema = z.object({
   required: z.boolean(),
   categoryIds: z.array(z.uuid()).max(50),
   isActive: z.boolean(),
-  groupId: z.uuid().nullable(),
+  stepId: z.uuid().nullable(),
 }).refine((d) => !PILIHAN.includes(d.type) || new Set(d.options).size >= 2, {
   path: ["options"], message: "Isi minimal dua pilihan jawaban yang berbeda",
 })
@@ -31,8 +33,11 @@ export async function saveQuestion(input: QuestionInput): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
     const { id, ...d } = pertanyaanSchema.parse(input)
-    const data = { ...d, hint: d.hint || null, options: PILIHAN.includes(d.type) ? [...new Set(d.options)] : [] }
-    if (d.groupId && !(await prisma.questionGroup.count({ where: { id: d.groupId } }))) throw new UserError("Kategori pertanyaan tidak ditemukan. Muat ulang halaman.")
+    const langkah = await langkahForm()
+    // Tanpa pilihan berarti langkah Survei. Disimpan sebagai id langkahnya supaya urutannya satu daftar.
+    const stepId = d.stepId ?? langkah.find((s) => s.key === "SURVEI")!.id
+    if (!langkah.some((s) => s.id === stepId)) throw new UserError("Langkah formulir tidak ditemukan. Muat ulang halaman.")
+    const data = { ...d, stepId, hint: d.hint || null, options: PILIHAN.includes(d.type) ? [...new Set(d.options)] : [] }
     if (id) {
       const lama = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id }, include: { _count: { select: { answers: true } } } })
       // Jawaban lama disimpan sesuai jenisnya, jadi jenis tidak boleh diganti setelah ada jawaban.
@@ -62,12 +67,14 @@ export async function deleteQuestion(id: string): Promise<Result> {
   })
 }
 
-/** Menggeser pertanyaan di dalam kategori pertanyaannya sendiri. */
+/** Menggeser pertanyaan di dalam langkahnya sendiri. Pertanyaan tanpa langkah termasuk langkah Survei. */
 export async function moveQuestion(id: string, arah: -1 | 1): Promise<Result> {
   return run(async () => {
     await authorize("survey.manage")
-    const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) }, select: { groupId: true } })
-    const semua = await prisma.surveyQuestion.findMany({ where: { groupId: q.groupId }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } })
+    const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) }, select: { stepId: true } })
+    const survei = (await langkahForm()).find((s) => s.key === "SURVEI")!.id
+    const where = !q.stepId || q.stepId === survei ? { OR: [{ stepId: null }, { stepId: survei }] } : { stepId: q.stepId }
+    const semua = await prisma.surveyQuestion.findMany({ where, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } })
     const i = semua.findIndex((q) => q.id === id)
     const j = i + (arah === 1 ? 1 : -1)
     if (i < 0 || j < 0 || j >= semua.length) return
@@ -77,45 +84,56 @@ export async function moveQuestion(id: string, arah: -1 | 1): Promise<Result> {
   })
 }
 
-const kategoriSchema = z.object({
+const langkahSchema = z.object({
   id: z.uuid().nullable(),
-  name: z.string().trim().min(2, "Nama kategori minimal 2 karakter").max(60),
+  name: z.string().trim().min(2, "Nama langkah minimal 2 karakter").max(40),
+  hidden: z.boolean(),
 })
-export type QuestionGroupInput = z.infer<typeof kategoriSchema>
+export type FormStepInput = z.infer<typeof langkahSchema>
 
-export async function saveQuestionGroup(input: QuestionGroupInput): Promise<Result> {
+/** Langkah bawaan hanya bisa diganti nama (dan disembunyikan bila isiannya tidak wajib). */
+export async function saveFormStep(input: FormStepInput): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
-    const { id, name } = kategoriSchema.parse(input)
-    const sama = await prisma.questionGroup.findFirst({ where: { name: { equals: name, mode: "insensitive" }, NOT: id ? { id } : undefined } })
-    if (sama) throw new UserError(`Kategori "${sama.name}" sudah ada.`)
-    const g = id
-      ? await prisma.questionGroup.update({ where: { id }, data: { name } })
-      : await prisma.questionGroup.create({ data: { name, sortOrder: ((await prisma.questionGroup.aggregate({ _max: { sortOrder: true } }))._max.sortOrder ?? -1) + 1 } })
-    await audit(user.id, "GROUP_SAVE", "QuestionGroup", g.id, { name, baru: !id })
+    const { id, name, hidden } = langkahSchema.parse(input)
+    if (["persetujuan", "tinjau"].includes(name.toLowerCase())) throw new UserError(`"${name}" sudah dipakai langkah akhir formulir.`)
+    const sama = await prisma.formStep.findFirst({ where: { name: { equals: name, mode: "insensitive" }, NOT: id ? { id } : undefined } })
+    if (sama) throw new UserError(`Langkah "${sama.name}" sudah ada.`)
+    let s
+    if (id) {
+      const lama = await prisma.formStep.findUniqueOrThrow({ where: { id } })
+      if (hidden && !(lama.key && BISA_DISEMBUNYIKAN.includes(lama.key))) throw new UserError("Isian bawaan langkah ini wajib, jadi tidak bisa disembunyikan.")
+      s = await prisma.formStep.update({ where: { id }, data: { name, hidden: !!lama.key && hidden } })
+    } else {
+      const akhir = await prisma.formStep.aggregate({ _max: { sortOrder: true } })
+      s = await prisma.formStep.create({ data: { name, sortOrder: (akhir._max.sortOrder ?? -1) + 1 } })
+    }
+    await audit(user.id, "STEP_SAVE", "FormStep", s.id, { name, baru: !id, sembunyi: s.hidden })
     segar()
   })
 }
 
-/** Pertanyaan di dalamnya tidak ikut terhapus, hanya pindah ke "Pertanyaan lainnya". */
-export async function deleteQuestionGroup(id: string): Promise<Result> {
+/** Hanya langkah buatan admin. Pertanyaan di dalamnya tidak terhapus, pindah ke langkah Survei. */
+export async function deleteFormStep(id: string): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
-    const g = await prisma.questionGroup.delete({ where: { id: z.uuid().parse(id) } })
-    await audit(user.id, "GROUP_DELETE", "QuestionGroup", id, { name: g.name })
+    const s = await prisma.formStep.findUniqueOrThrow({ where: { id: z.uuid().parse(id) } })
+    if (s.key) throw new UserError("Langkah bawaan tidak bisa dihapus.")
+    await prisma.formStep.delete({ where: { id } })
+    await audit(user.id, "STEP_DELETE", "FormStep", id, { name: s.name })
     segar()
   })
 }
 
-export async function moveQuestionGroup(id: string, arah: -1 | 1): Promise<Result> {
+export async function moveFormStep(id: string, arah: -1 | 1): Promise<Result> {
   return run(async () => {
     await authorize("survey.manage")
-    const semua = await prisma.questionGroup.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } })
-    const i = semua.findIndex((g) => g.id === id)
+    const semua = await langkahForm()
+    const i = semua.findIndex((s) => s.id === id)
     const j = i + (arah === 1 ? 1 : -1)
     if (i < 0 || j < 0 || j >= semua.length) return
     ;[semua[i], semua[j]] = [semua[j], semua[i]]
-    await prisma.$transaction(semua.map((g, n) => prisma.questionGroup.update({ where: { id: g.id }, data: { sortOrder: n } })))
+    await prisma.$transaction(semua.map((s, n) => prisma.formStep.update({ where: { id: s.id }, data: { sortOrder: n } })))
     segar()
   })
 }

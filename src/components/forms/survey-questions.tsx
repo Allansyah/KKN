@@ -3,31 +3,19 @@
 import { useFormContext, useWatch } from "react-hook-form"
 import { AreaField, MultiCheck, SelectField, TextField } from "@/components/forms/fields"
 import { ImageUpload, type Uploaded } from "@/components/forms/image-upload"
-import { berlaku, type SurveyQ, type UmkmForm } from "@/lib/validation/umkm"
+import type { SurveyQ } from "@/lib/validation/umkm"
 
-/** Pertanyaan survei tambahan yang diatur admin. Hanya yang berlaku untuk kategori terpilih yang tampil. */
-export function SurveyQuestions({ questions }: { questions: SurveyQ[] }) {
-  const categoryId = useWatch<UmkmForm, "categoryId">({ name: "categoryId" })
-  const tampil = questions.filter((q) => berlaku(q, categoryId))
-  if (!tampil.length) return null
-  // Urutan dari server sudah per kategori pertanyaan; di sini cukup dipotong per judul.
-  const bagian: { judul: string | null; isi: SurveyQ[] }[] = []
-  for (const q of tampil) {
-    const judul = q.group ?? null
-    const akhir = bagian.at(-1)
-    if (akhir && akhir.judul === judul) akhir.isi.push(q)
-    else bagian.push({ judul, isi: [q] })
-  }
-  const adaKategori = bagian.some((b) => b.judul)
+/**
+ * Pertanyaan buatan admin di satu langkah. Daftar yang diterima sudah disaring per langkah dan per kategori
+ * usaha (lib/form-steps). `judul` dipakai bila pertanyaan tampil setelah isian bawaan.
+ */
+export function SurveyQuestions({ questions, judul }: { questions: SurveyQ[]; judul?: string }) {
+  if (!questions.length) return null
   return (
-    <>
-      {bagian.map((b) => (
-        <section key={b.judul ?? ""} className="flex flex-col gap-6 border-t pt-6">
-          <h3 className="text-title font-extrabold text-navy">{b.judul ?? (adaKategori ? "Pertanyaan lainnya" : "Pertanyaan tambahan")}</h3>
-          {b.isi.map((q) => <Pertanyaan key={q.id} q={q} />)}
-        </section>
-      ))}
-    </>
+    <section className={judul ? "flex flex-col gap-6 border-t pt-6" : "flex flex-col gap-6"}>
+      {judul && <h3 className="text-title font-extrabold text-navy">{judul}</h3>}
+      {questions.map((q) => <Pertanyaan key={q.id} q={q} />)}
+    </section>
   )
 }
 

@@ -9,7 +9,7 @@ import { berlaku, completeness, submitIssues, terjawab, type SurveyQ, type UmkmF
 
 /** Pratinjau: memperlihatkan bagian mana yang akan dilihat publik dan mana yang hanya internal. */
 export function ReviewStep({ categories, scales, questions, goTo }: {
-  categories: { id: string; name: string }[]; scales: { id: string; name: string }[]; questions: SurveyQ[]; goTo: (step: number) => void
+  categories: { id: string; name: string }[]; scales: { id: string; name: string }[]; questions: SurveyQ[]; goTo: (step: string) => void
 }) {
   const d = useWatch<UmkmForm>() as UmkmForm
   const issues = submitIssues(d, questions)

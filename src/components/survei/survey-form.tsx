@@ -25,7 +25,7 @@ async function siapkan(): Promise<Keadaan> {
   if ("data" in r) {
     writeBekal({
       tugas: bekal?.user.id === r.data.user.id ? bekal.tugas : [], user: r.data.user,
-      categories: r.data.categories, scales: r.data.scales, questions: r.data.questions,
+      categories: r.data.categories, scales: r.data.scales, questions: r.data.questions, steps: r.data.steps,
     })
     return { tahap: "isi", id, survei: r.data }
   }
@@ -44,8 +44,8 @@ async function siapkan(): Promise<Keadaan> {
     tahap: "isi", id,
     survei: {
       ada: false, user: bekal.user, petugas: bekal.user.name, categories: bekal.categories,
-      // Bekal dari versi sebelumnya belum membawa skala dan pertanyaan.
-      scales: bekal.scales ?? [], questions: bekal.questions ?? [], initial: EMPTY_UMKM, bisaKirim: true, revisionNote: null,
+      // Bekal dari versi sebelumnya belum membawa skala, pertanyaan, dan langkah.
+      scales: bekal.scales ?? [], questions: bekal.questions ?? [], steps: bekal.steps ?? [], initial: EMPTY_UMKM, bisaKirim: true, revisionNote: null,
       revision: draft?.baseRevision ?? 0, lastClientKey: draft?.clientKey ?? null,
     },
   }

@@ -41,8 +41,8 @@ export type AnswerValue = z.infer<typeof answerValue>
 export type SurveyQ = {
   id: string; label: string; hint: string | null; type: "SHORT_TEXT" | "LONG_TEXT" | "NUMBER" | "SINGLE_CHOICE" | "MULTI_CHOICE" | "YES_NO" | "PHOTO"
   options: string[]; required: boolean; categoryIds: string[]
-  /** Nama kategori pertanyaan. Kosong (atau tidak ada, pada bekal offline lama) berarti "Pertanyaan lainnya". */
-  group?: string | null
+  /** Langkah formulir tempat pertanyaan tampil. Kosong (atau tidak ada, pada bekal offline lama) berarti langkah Survei. */
+  stepId?: string | null
 }
 /** Pertanyaan berlaku untuk semua kategori bila categoryIds kosong. */
 export const berlaku = (q: Pick<SurveyQ, "categoryIds">, categoryId: string) => !q.categoryIds.length || q.categoryIds.includes(categoryId)
@@ -154,22 +154,23 @@ export const EMPTY_UMKM: UmkmForm = {
   },
 }
 
-export type Issue = { step: number; message: string }
+/** `step`: kunci langkah bawaan (lihat lib/form-steps), PERSETUJUAN, atau id langkah sebuah pertanyaan. */
+export type Issue = { step: string; message: string }
 
 /** Syarat minimum sebelum dikirim untuk verifikasi. NIB, foto, dan titik peta sengaja tidak diwajibkan. */
 export function submitIssues(d: UmkmForm, questions: SurveyQ[] = []): Issue[] {
   const r: Issue[] = []
-  const wajib = (ok: unknown, step: number, message: string) => { if (!ok) r.push({ step, message }) }
-  wajib(d.businessName, 0, "Nama usaha belum diisi")
-  wajib(d.ownerName, 0, "Nama pemilik belum diisi")
-  wajib(d.categoryId, 0, "Kategori belum dipilih")
-  wajib(d.description.length >= 10, 0, "Deskripsi usaha minimal 10 karakter")
-  wajib(d.privatePhone || d.whatsapp, 0, "Isi nomor kontak pemilik atau WhatsApp bisnis")
-  wajib(d.address, 1, "Alamat lokasi usaha belum diisi")
-  wajib(d.rw, 1, "RW belum diisi")
-  wajib(d.products.length, 3, "Tambahkan minimal satu produk atau jasa")
-  for (const q of questions) if (q.required && berlaku(q, d.categoryId)) wajib(terjawab(d.answers[q.id]), 7, `Pertanyaan survei belum dijawab: ${q.label}`)
-  wajib(d.consents.ADMIN_DATA, 8, "Pemilik harus memahami penggunaan data untuk administrasi kelurahan")
+  const wajib = (ok: unknown, step: string, message: string) => { if (!ok) r.push({ step, message }) }
+  wajib(d.businessName, "IDENTITAS", "Nama usaha belum diisi")
+  wajib(d.ownerName, "IDENTITAS", "Nama pemilik belum diisi")
+  wajib(d.categoryId, "IDENTITAS", "Kategori belum dipilih")
+  wajib(d.description.length >= 10, "IDENTITAS", "Deskripsi usaha minimal 10 karakter")
+  wajib(d.privatePhone || d.whatsapp, "IDENTITAS", "Isi nomor kontak pemilik atau WhatsApp bisnis")
+  wajib(d.address, "LOKASI", "Alamat lokasi usaha belum diisi")
+  wajib(d.rw, "LOKASI", "RW belum diisi")
+  wajib(d.products.length, "PRODUK", "Tambahkan minimal satu produk atau jasa")
+  for (const q of questions) if (q.required && berlaku(q, d.categoryId)) wajib(terjawab(d.answers[q.id]), q.stepId ?? "SURVEI", `Pertanyaan survei belum dijawab: ${q.label}`)
+  wajib(d.consents.ADMIN_DATA, "PERSETUJUAN", "Pemilik harus memahami penggunaan data untuk administrasi kelurahan")
   return r
 }
 

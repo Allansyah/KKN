@@ -93,4 +93,6 @@ Yang tidak berubah: isian inti formulir (nama, kategori, kontak, lokasi, produk,
 
 1. Ringkasan dan Data UMKM punya dua tombol: **Input lewat HP** (`/survei`) dan **Input di komputer** (`/admin/umkm/baru`). Tombol melayang "Mode survei" di HP diganti dua tombol ini.
 2. Navbar publik mendapat menu **Beranda**; footer publik disusun ulang (identitas, tautan, kontak dari Pengaturan, tautan petugas, logo mitra, baris hak cipta). Kontak hanya dari Pengaturan, tidak ada info yang dikarang.
-3. Halaman Pertanyaan survei menampilkan **isian bawaan** formulir per langkah (hanya dilihat) dan **kategori pertanyaan** (model `QuestionGroup`) untuk mengelompokkan pertanyaan buatan admin. Menghapus kategori memindahkan pertanyaannya ke "Pertanyaan lainnya".
+3. Langkah formulir bisa diatur dari halaman Pertanyaan survei (model `FormStep`, menggantikan kategori pertanyaan): tambah, ganti nama, geser, hapus langkah buatan admin; langkah bawaan tidak bisa dihapus, isian bawaan Legalitas/Media sosial/Foto bisa disembunyikan; Persetujuan dan Tinjau selalu di akhir. Pertanyaan ditaruh di langkah mana saja.
+4. Input di komputer membuka formulir satu halaman dengan daftar isi (`/admin/umkm/<id>/edit`), berbeda dengan wizard HP.
+5. Penyimpanan: isian dikirim saat halaman ditinggal, dan browser memperingatkan hanya bila isian bisa hilang.

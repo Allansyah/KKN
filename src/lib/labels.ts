@@ -60,7 +60,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   USER_CREATE: "Membuat akun", USER_UPDATE: "Mengubah akun", USER_PASSWORD: "Mengganti kata sandi",
   ROLE_PERMISSIONS: "Mengubah izin role", ROLE_SAVE: "Menyimpan role", ROLE_DELETE: "Menghapus role",
   SCALE_SAVE: "Menyimpan skala usaha", SCALE_DELETE: "Menghapus skala usaha",
-  QUESTION_SAVE: "Menyimpan pertanyaan survei", QUESTION_DELETE: "Menghapus pertanyaan survei", GROUP_SAVE: "Menyimpan kategori pertanyaan", GROUP_DELETE: "Menghapus kategori pertanyaan", PRODUCT_APPROVE: "Menyetujui produk", SETTINGS_UPDATE: "Mengubah pengaturan", EXPORT: "Ekspor data",
+  QUESTION_SAVE: "Menyimpan pertanyaan survei", QUESTION_DELETE: "Menghapus pertanyaan survei", STEP_SAVE: "Menyimpan langkah formulir", STEP_DELETE: "Menghapus langkah formulir", PRODUCT_APPROVE: "Menyetujui produk", SETTINGS_UPDATE: "Mengubah pengaturan", EXPORT: "Ekspor data",
 }
 
 export function keys<T extends object>(o: T) {

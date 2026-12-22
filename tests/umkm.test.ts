@@ -7,11 +7,12 @@ import { tujuanMasuk } from "../src/lib/format"
 import { prisma } from "../src/lib/prisma"
 import { DEFAULT_SETTINGS } from "../src/lib/settings"
 import { readLocalImage, saveImage } from "../src/lib/storage"
-import { emptyProduct, EMPTY_UMKM, umkmSchema, urlValid, type UmkmForm } from "../src/lib/validation/umkm"
+import { emptyProduct, EMPTY_UMKM, submitIssues, umkmSchema, urlValid, type UmkmForm } from "../src/lib/validation/umkm"
+import { langkahUntuk, susunLangkah } from "../src/lib/form-steps"
 import { getPublic, listPins, listPublic, listPublicProducts } from "../src/services/public"
 import { hideUmkm, publishUmkm, reviewUmkm, submitUmkm } from "../src/services/review"
 import { getStats } from "../src/services/stats"
-import { loadBekal, pertanyaanAktif } from "../src/services/survei"
+import { langkahForm, loadBekal, pertanyaanAktif } from "../src/services/survei"
 import { adminWhere, saveUmkm } from "../src/services/umkm"
 
 let kkn: Actor, kkn2: Actor, bos: Actor, categoryId: string
@@ -39,7 +40,7 @@ before(async () => {
   assert.match(db, /_test$/)
 })
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe(`TRUNCATE "AuditLog","Umkm","Category","User","Role","SiteSetting","SurveyQuestion","QuestionGroup","BusinessScale" CASCADE`)
+  await prisma.$executeRawUnsafe(`TRUNCATE "AuditLog","Umkm","Category","User","Role","SiteSetting","SurveyQuestion","FormStep","BusinessScale" CASCADE`)
   const buat = async (role: string, email: string, permissions: string[]): Promise<Actor> => {
     const u = await prisma.user.create({ data: { name: email, email, passwordHash: "x", role: { connectOrCreate: { where: { name: role }, create: { name: role, description: role, permissions } } } } })
     return { id: u.id, role, permissions }
@@ -219,19 +220,29 @@ test("jawaban survei tambahan dicocokkan dengan pertanyaan aktif, dan pertanyaan
   assert.ok(!JSON.stringify(await getPublic(u.slug)).includes(">= 5 juta"))
 })
 
-test("pertanyaan survei urut per kategori pertanyaan, yang tanpa kategori di akhir", async () => {
-  const [b, a] = await Promise.all([prisma.questionGroup.create({ data: { name: "Produksi", sortOrder: 1 } }), prisma.questionGroup.create({ data: { name: "Pemasaran", sortOrder: 0 } })])
-  const q = (label: string, sortOrder: number, groupId: string | null) => prisma.surveyQuestion.create({ data: { label, type: "SHORT_TEXT", options: [], categoryIds: [], sortOrder, groupId } })
-  await q("Tanpa kategori", 0, null)
-  await q("Produksi 1", 1, b.id)
-  await q("Pemasaran 2", 3, a.id)
-  await q("Pemasaran 1", 2, a.id)
-  assert.deepEqual((await pertanyaanAktif()).map((x) => [x.label, x.group]), [
-    ["Pemasaran 1", "Pemasaran"], ["Pemasaran 2", "Pemasaran"], ["Produksi 1", "Produksi"], ["Tanpa kategori", null],
-  ])
-  // Kategori dihapus: pertanyaannya tetap ada, pindah ke tanpa kategori.
-  await prisma.questionGroup.delete({ where: { id: b.id } })
-  assert.equal((await prisma.surveyQuestion.findFirstOrThrow({ where: { label: "Produksi 1" } })).groupId, null)
+test("langkah formulir: bawaan dibuat otomatis, langkah buatan admin hanya tampil bila punya pertanyaan", async () => {
+  const awal = await langkahForm()
+  assert.deepEqual(awal.map((s) => s.key), ["IDENTITAS", "LOKASI", "LEGALITAS", "PRODUK", "PEMESANAN", "MEDSOS", "FOTO", "SURVEI"])
+  await prisma.$executeRawUnsafe(`UPDATE "FormStep" SET "sortOrder" = "sortOrder" * 10`)
+  const keu = await prisma.formStep.create({ data: { name: "Keuangan", sortOrder: 5 } })
+  await prisma.formStep.update({ where: { key: "MEDSOS" }, data: { hidden: true } })
+  const kuliner = await prisma.category.findFirstOrThrow()
+  const q = (label: string, stepId: string | null, categoryIds: string[] = []) => prisma.surveyQuestion.create({ data: { label, type: "SHORT_TEXT", options: [], categoryIds, stepId, required: true } })
+  await q("Omzet", keu.id, [kuliner.id])
+  await q("Tanpa langkah", null)
+  const [steps, questions] = await Promise.all([langkahForm(), pertanyaanAktif()])
+  const nama = (c: string) => susunLangkah(steps, questions, c).map((l) => l.name)
+  // Keuangan hanya untuk kategori kuliner; Media sosial disembunyikan dan tanpa pertanyaan.
+  assert.deepEqual(nama(kuliner.id), ["Identitas", "Keuangan", "Lokasi", "Legalitas", "Produk", "Pemesanan", "Foto", "Survei", "Persetujuan", "Tinjau"])
+  assert.deepEqual(nama("lain"), ["Identitas", "Lokasi", "Legalitas", "Produk", "Pemesanan", "Foto", "Survei", "Persetujuan", "Tinjau"])
+  const l = susunLangkah(steps, questions, kuliner.id)
+  assert.deepEqual(l.find((x) => x.bawaan === "SURVEI")!.questions.map((x) => x.label), ["Tanpa langkah"])
+  // Isian wajib di langkah buatan admin menunjuk ke langkah itu.
+  const kurang = submitIssues({ ...EMPTY_UMKM, categoryId: kuliner.id }, questions).find((k) => k.message.includes("Omzet"))!
+  assert.equal(l[langkahUntuk(l, kurang.step)].name, "Keuangan")
+  // Langkah dihapus: pertanyaannya pindah ke Survei.
+  await prisma.formStep.delete({ where: { id: keu.id } })
+  assert.equal((await prisma.surveyQuestion.findFirstOrThrow({ where: { label: "Omzet" } })).stepId, null)
 })
 
 test("produk yang terlupa bisa ditambah ke data terkirim, dan menunggu persetujuan bila UMKM sudah tayang", async () => {

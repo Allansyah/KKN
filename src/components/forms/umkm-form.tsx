@@ -19,18 +19,20 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import {
   ASSISTANCE_LABEL, BUSINESS_STATUS_LABEL, CONSENT_TEXT, CONSENT_VERSION, DAYS, IMAGE_TYPE_LABEL, LEGAL_LABEL, ONLINE_READY_LABEL, PAYMENTS, PLATFORM_LABEL, keys,
 } from "@/lib/labels"
+import { langkahUntuk, susunLangkah, type FormStepDef, type Langkah } from "@/lib/form-steps"
 import { KirimGagal, submitUmkm } from "@/lib/offline/draft"
 import { emptyProduct, submitIssues, umkmSchema, type SurveyQ, type UmkmForm as Values } from "@/lib/validation/umkm"
 
-const STEPS = ["Identitas", "Lokasi", "Legalitas", "Produk", "Pemesanan", "Media sosial", "Foto", "Survei", "Persetujuan", "Tinjau"]
 type Skala = { id: string; name: string; description: string | null }
 const opsi = (o: Record<string, string>) => Object.entries(o).map(([value, label]) => ({ value, label }))
 const sama = (a: readonly string[]) => a.map((x) => ({ value: x, label: x }))
 
-export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey, bisaKirim, categories, scales, questions, revisionNote, selesai, survei = false, halaman = false }: {
+export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey, bisaKirim, categories, scales, questions, steps, revisionNote, selesai, survei = false, halaman = false }: {
   id: string; userId: string; petugas: string; initial: Values; revision: number; lastClientKey: string | null
   /** Data master dari server, atau dari bekal offline. */
   scales: Skala[]; questions: SurveyQ[]
+  /** Urutan langkah dari admin. Kosong (bekal offline lama) memakai urutan bawaan. */
+  steps?: FormStepDef[]
   /** Draft atau revisi: tersimpan otomatis dan bisa dikirim untuk verifikasi. */
   bisaKirim: boolean; categories: { id: string; name: string }[]; revisionNote: string | null
   /** Halaman yang dibuka setelah selesai. */
@@ -42,7 +44,11 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
 }) {
   const form = useForm<Values>({ resolver: zodResolver(umkmSchema), defaultValues: initial, mode: "onChange" })
   const sync = useDraftSync({ id, userId, revision, lastClientKey, form, autosave: bisaKirim })
-  const [step, setStep] = useState(0)
+  const [langkahDipilih, setStep] = useState(0)
+  // Langkah buatan admin bisa muncul atau hilang saat kategori usaha diganti.
+  const kategori = useWatch({ control: form.control, name: "categoryId" })
+  const langkah = susunLangkah(steps, questions, kategori)
+  const step = Math.min(langkahDipilih, langkah.length - 1)
   const [daftar, setDaftar] = useState(false)
   const [mengirim, setMengirim] = useState(false)
   const judul = useRef<HTMLHeadingElement>(null)
@@ -53,7 +59,7 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
   useEffect(() => {
     const n = Number(sessionStorage.getItem(kunciLangkah))
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage hanya ada di browser
-    if (n > 0 && n < STEPS.length) setStep(n)
+    if (n > 0 && n < 50) setStep(n)
   }, [kunciLangkah])
   useEffect(() => {
     if (pertama.current) { pertama.current = false; return }
@@ -97,48 +103,49 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
   function buka(n: number) { setStep(n); setDaftar(false) }
 
   /** Isi satu langkah. Dipakai per langkah (HP) maupun semuanya sekaligus (desktop). */
-  const isi = (n: number, goTo: (n: number) => void = setStep) => (
-    <>
-            {n === 0 && <IdentityStep categories={categories} scales={scales} />}
-            {n === 1 && <LocationStep />}
-            {n === 2 && <LegalStep />}
-            {n === 3 && <ProductStep />}
-            {n === 4 && <OrderStep />}
-            {n === 5 && (
+  const isi = (l: Langkah, goTo: (step: string) => void = (k) => setStep(langkahUntuk(langkah, k))) => (
+    <div className="flex flex-col gap-6">
+            {l.isianBawaan && l.bawaan === "IDENTITAS" && <IdentityStep categories={categories} scales={scales} />}
+            {l.isianBawaan && l.bawaan === "LOKASI" && <LocationStep />}
+            {l.isianBawaan && l.bawaan === "LEGALITAS" && <LegalStep />}
+            {l.isianBawaan && l.bawaan === "PRODUK" && <ProductStep />}
+            {l.isianBawaan && l.bawaan === "PEMESANAN" && <OrderStep />}
+            {l.isianBawaan && l.bawaan === "MEDSOS" && (
               <div className="grid gap-5 sm:grid-cols-2">
                 <p className="text-sm text-muted-foreground sm:col-span-2">Isi yang ada saja. Salin tautannya dari tombol Bagikan di aplikasi pemilik.</p>
                 {keys(PLATFORM_LABEL).map((p) => <TextField key={p} name={`social.${p}`} label={PLATFORM_LABEL[p]} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://" />)}
               </div>
             )}
-            {n === 6 && (
+            {l.isianBawaan && l.bawaan === "FOTO" && (
               <div className="flex flex-col gap-8">
                 {(["STOREFRONT", "PRODUCT", "PACKAGING", "PRODUCTION", "OTHER"] as const).map((t) => (
                   <TypedImages key={t} type={t} hint={t === "PRODUCTION" ? "Hanya bila pemilik bersedia." : t === "PRODUCT" ? "Foto per produk diisi di langkah Produk." : undefined} />
                 ))}
               </div>
             )}
-            {n === 7 && (
+            {l.isianBawaan && l.bawaan === "SURVEI" && (
               <div className="flex flex-col gap-6">
                 <p className="text-sm text-muted-foreground">Semua isian di langkah ini internal dan tidak ditampilkan ke publik.</p>
                 <AreaField name="challenges" label="Kendala utama usaha" />
                 <MultiCheck name="assistance" label="Kebutuhan pendampingan" options={opsi(ASSISTANCE_LABEL)} />
                 <AreaField name="hopes" label="Harapan pemilik terhadap pengembangan UMKM" />
                 <AreaField name="notes" label="Catatan petugas survei" />
-                <SurveyQuestions questions={questions} />
               </div>
             )}
-            {n === 8 && (
+            {l.akhir === "PERSETUJUAN" && (
               <div className="flex flex-col gap-3">
                 <p className="mb-1">Bacakan satu per satu kepada pemilik. Centang hanya yang disetujui. Bagian yang tidak disetujui tidak akan tampil di website.</p>
                 {keys(CONSENT_TEXT).map((c) => <CheckField key={c} name={`consents.${c}`} label={CONSENT_TEXT[c]} hint={c === "ADMIN_DATA" ? "Wajib sebelum data dikirim" : undefined} />)}
                 <p className="text-sm text-muted-foreground">Tanggal dan nama petugas dicatat otomatis. Versi pernyataan {CONSENT_VERSION}.</p>
               </div>
             )}
-      {n === STEPS.length - 1 && <ReviewStep categories={categories} scales={scales} questions={questions} goTo={goTo} />}
-    </>
+            {!l.isianBawaan && <p className="text-sm text-muted-foreground">Jawaban di langkah ini internal dan tidak ditampilkan ke publik.</p>}
+            <SurveyQuestions questions={l.questions} judul={l.isianBawaan ? "Pertanyaan tambahan" : undefined} />
+      {l.akhir === "TINJAU" && <ReviewStep categories={categories} scales={scales} questions={questions} goTo={goTo} />}
+    </div>
   )
 
-  const akhir = step === STEPS.length - 1
+  const akhir = step === langkah.length - 1
   const lompat = (n: number) => document.getElementById(`langkah-${n}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
 
   if (halaman) return (
@@ -146,7 +153,7 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
       <PhotoQueue value={true}>
       <form onSubmit={(e) => e.preventDefault()} className="mx-auto grid max-w-6xl gap-x-8 pb-16 lg:grid-cols-[13rem_minmax(0,1fr)]" noValidate>
         <aside className="hidden lg:block">
-          <div className="sticky top-6"><DaftarIsi questions={questions} onPick={lompat} /></div>
+          <div className="sticky top-6"><DaftarIsi langkah={langkah} questions={questions} onPick={lompat} /></div>
         </aside>
         <div className="flex min-w-0 flex-col gap-6">
           <div className="sticky top-14 z-20 -mx-4 border-b bg-card px-4 py-3 sm:mx-0 sm:rounded-b-xl sm:border sm:border-t-0 lg:top-0">
@@ -167,10 +174,10 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
           {revisionNote && (
             <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-950"><strong>Catatan revisi:</strong> <span className="whitespace-pre-line">{revisionNote}</span></div>
           )}
-          {STEPS.map((s, i) => (
-            <section key={s} id={`langkah-${i}`} aria-labelledby={`judul-langkah-${i}`} className="scroll-mt-36 rounded-xl border bg-card p-5 sm:p-6 lg:scroll-mt-28">
-              <h2 id={`judul-langkah-${i}`} className="mb-5 text-xl font-extrabold text-navy"><span className="mr-2 text-muted-foreground tabular-nums">{i + 1}</span>{s}</h2>
-              {isi(i, lompat)}
+          {langkah.map((l, i) => (
+            <section key={l.id} id={`langkah-${i}`} aria-labelledby={`judul-langkah-${i}`} className="scroll-mt-36 rounded-xl border bg-card p-5 sm:p-6 lg:scroll-mt-28">
+              <h2 id={`judul-langkah-${i}`} className="mb-5 text-xl font-extrabold text-navy"><span className="mr-2 text-muted-foreground tabular-nums">{i + 1}</span>{l.name}</h2>
+              {isi(l, (k) => lompat(langkahUntuk(langkah, k)))}
             </section>
           ))}
           {petugas && <p className="text-sm text-muted-foreground">Petugas: {petugas}</p>}
@@ -191,23 +198,23 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
               <SyncLine sync={sync} />
             </div>
             <Sheet open={daftar} onOpenChange={setDaftar}>
-              <SheetTrigger asChild><Button type="button" variant="outline" className="h-12 px-3 tabular-nums lg:hidden" aria-label={`Langkah ${step + 1} dari ${STEPS.length}. Buka daftar langkah`}>{step + 1}/{STEPS.length}<ListChecks /></Button></SheetTrigger>
+              <SheetTrigger asChild><Button type="button" variant="outline" className="h-12 px-3 tabular-nums lg:hidden" aria-label={`Langkah ${step + 1} dari ${langkah.length}. Buka daftar langkah`}>{step + 1}/{langkah.length}<ListChecks /></Button></SheetTrigger>
               <SheetContent side="bottom" className="max-h-[85dvh] gap-2 overflow-y-auto rounded-t-2xl px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]" aria-describedby={undefined}>
                 <SheetTitle>Pilih langkah</SheetTitle>
-                <StepList step={step} onPick={buka} questions={questions} />
+                <StepList langkah={langkah} step={step} onPick={buka} questions={questions} />
               </SheetContent>
             </Sheet>
           </div>
           <div className="mt-3 flex gap-1 lg:hidden" aria-hidden>
-            {STEPS.map((s, i) => <span key={s} className={cn("h-1 flex-1 rounded-full", i <= step ? "bg-biru" : "bg-border")} />)}
+            {langkah.map((l, i) => <span key={l.id} className={cn("h-1 flex-1 rounded-full", i <= step ? "bg-biru" : "bg-border")} />)}
           </div>
           <nav aria-label="Langkah formulir" className="mt-2 hidden gap-1 lg:flex">
-            {STEPS.map((s, i) => (
+            {langkah.map((l, i) => (
               <button
-                key={s} type="button" onClick={() => buka(i)} aria-current={i === step ? "step" : undefined}
+                key={l.id} type="button" onClick={() => buka(i)} aria-current={i === step ? "step" : undefined}
                 className={cn("min-h-11 flex-1 border-t-4 px-1 text-xs whitespace-nowrap focus-visible:ring-[3px] focus-visible:ring-ring",
                   i === step ? "border-biru font-semibold text-biru" : i < step ? "border-cyan" : "border-border text-muted-foreground")}
-              >{s}</button>
+              >{l.name}</button>
             ))}
           </nav>
           {sync.status !== "offline" && <SyncDetail sync={sync} id={id} survei={survei} />}
@@ -220,10 +227,10 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
 
         <section className="pt-6 sm:mt-5 sm:rounded-xl sm:border sm:bg-card sm:p-6">
           <div className="mb-5 flex items-baseline justify-between gap-4">
-            <h2 ref={judul} tabIndex={-1} className="scroll-mt-40 text-2xl font-extrabold text-navy outline-none">{STEPS[step]}</h2>
+            <h2 ref={judul} tabIndex={-1} className="scroll-mt-40 text-2xl font-extrabold text-navy outline-none">{langkah[step].name}</h2>
             {petugas && <span className="text-sm text-muted-foreground max-sm:hidden">Petugas: {petugas}</span>}
           </div>
-          {isi(step)}
+          {isi(langkah[step])}
         </section>
 
         <div className={cn("fixed inset-x-0 bottom-0 z-20 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", !survei && "lg:left-64")}>
@@ -247,29 +254,30 @@ function JudulUsaha() {
 }
 
 /** Daftar isi tampilan desktop: menandai bagian yang sedang dibaca dan isian wajib yang kurang. */
-function DaftarIsi({ questions, onPick }: { questions: SurveyQ[]; onPick: (n: number) => void }) {
+function DaftarIsi({ langkah, questions, onPick }: { langkah: Langkah[]; questions: SurveyQ[]; onPick: (n: number) => void }) {
   const nilai = useWatch<Values>() as Values
   const kurang = submitIssues(nilai, questions)
   const [aktif, setAktif] = useState(0)
+  const jumlah = langkah.length
   useEffect(() => {
     const io = new IntersectionObserver((es) => {
       const lihat = es.filter((e) => e.isIntersecting).map((e) => Number(e.target.id.split("-")[1]))
       if (lihat.length) setAktif(Math.min(...lihat))
     }, { rootMargin: "-20% 0px -60% 0px" })
-    STEPS.forEach((_, i) => { const el = document.getElementById(`langkah-${i}`); if (el) io.observe(el) })
+    for (let i = 0; i < jumlah; i++) { const el = document.getElementById(`langkah-${i}`); if (el) io.observe(el) }
     return () => io.disconnect()
-  }, [])
+  }, [jumlah])
   return (
     <nav aria-label="Bagian formulir">
       <p className="mb-2 px-3 text-sm font-semibold text-muted-foreground">Bagian formulir</p>
       <ol className="flex flex-col gap-0.5">
-        {STEPS.map((s, i) => {
-          const n = kurang.filter((k) => k.step === i).length
+        {langkah.map((l, i) => {
+          const n = kurang.filter((k) => langkahUntuk(langkah, k.step) === i).length
           return (
-            <li key={s}>
+            <li key={l.id}>
               <button type="button" onClick={() => onPick(i)} aria-current={i === aktif ? "location" : undefined}
                 className={cn("flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm focus-visible:ring-[3px] focus-visible:ring-ring hover:bg-accent", i === aktif && "bg-accent font-semibold text-navy")}>
-                <span className="w-4 text-muted-foreground tabular-nums">{i + 1}</span><span className="min-w-0 flex-1">{s}</span>
+                <span className="w-4 text-muted-foreground tabular-nums">{i + 1}</span><span className="min-w-0 flex-1">{l.name}</span>
                 {n > 0 && <span className="text-xs font-normal text-amber-900" title={`${n} isian wajib belum diisi`}>{n}</span>}
               </button>
             </li>
@@ -281,17 +289,17 @@ function DaftarIsi({ questions, onPick }: { questions: SurveyQ[]; onPick: (n: nu
   )
 }
 
-function StepList({ step, onPick, questions }: { step: number; onPick: (n: number) => void; questions: SurveyQ[] }) {
+function StepList({ langkah, step, onPick, questions }: { langkah: Langkah[]; step: number; onPick: (n: number) => void; questions: SurveyQ[] }) {
   const { getValues } = useFormContext<Values>()
   const kurang = submitIssues(getValues(), questions)
   return (
     <ol className="divide-y">
-      {STEPS.map((s, i) => {
-        const n = kurang.filter((k) => k.step === i).length
+      {langkah.map((l, i) => {
+        const n = kurang.filter((k) => langkahUntuk(langkah, k.step) === i).length
         return (
-          <li key={s}>
+          <li key={l.id}>
             <button type="button" onClick={() => onPick(i)} aria-current={i === step ? "step" : undefined} className={cn("flex min-h-13 w-full items-center gap-3 rounded-md px-2 text-left focus-visible:ring-[3px] focus-visible:ring-ring", i === step && "bg-accent font-semibold text-navy")}>
-              <span className="w-6 text-muted-foreground tabular-nums">{i + 1}</span>{s}
+              <span className="w-6 text-muted-foreground tabular-nums">{i + 1}</span>{l.name}
               {n > 0 && <span className="ml-auto text-sm font-normal text-amber-900">{n} wajib diisi</span>}
             </button>
           </li>

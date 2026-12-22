@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { saveQuestion, saveQuestionGroup, type QuestionGroupInput, type QuestionInput } from "@/actions/survey"
+import { saveFormStep, saveQuestion, type FormStepInput, type QuestionInput } from "@/actions/survey"
 import { Modal, Simpan, useSave } from "@/components/admin/manage-forms"
 import { CheckRow, FieldShell } from "@/components/forms/fields"
 import { Input } from "@/components/ui/input"
@@ -11,20 +11,21 @@ import { QUESTION_TYPE_LABEL, keys } from "@/lib/labels"
 
 const PILIHAN = ["SINGLE_CHOICE", "MULTI_CHOICE"]
 type Kategori = { id: string; name: string }
+type Langkah = Kategori & { key: string | null }
 
-export function QuestionDialog({ value, categories, groups, terkunci, children }: {
+export function QuestionDialog({ value, categories, steps, terkunci, children }: {
   value?: QuestionInput; categories: Kategori[]
-  /** Kategori pertanyaan (pengelompokan di langkah Survei). */
-  groups: Kategori[]
+  /** Langkah formulir tempat pertanyaan bisa ditaruh. */
+  steps: Langkah[]
   /** Sudah ada jawaban: jenis jawaban tidak bisa diganti. */
   terkunci?: boolean
   children: React.ReactNode
 }) {
-  return <Modal title={value ? "Edit pertanyaan" : "Tambah pertanyaan"} trigger={children}>{(t) => <Isi awal={value} categories={categories} groups={groups} terkunci={terkunci} tutup={t} />}</Modal>
+  return <Modal title={value ? "Edit pertanyaan" : "Tambah pertanyaan"} trigger={children}>{(t) => <Isi awal={value} categories={categories} steps={steps} terkunci={terkunci} tutup={t} />}</Modal>
 }
 
-function Isi({ awal, categories, groups, terkunci, tutup }: { awal?: QuestionInput; categories: Kategori[]; groups: Kategori[]; terkunci?: boolean; tutup: () => void }) {
-  const [d, setD] = useState<QuestionInput>(awal ?? { id: null, label: "", hint: "", type: "SHORT_TEXT", options: [], required: false, categoryIds: [], isActive: true, groupId: null })
+function Isi({ awal, categories, steps, terkunci, tutup }: { awal?: QuestionInput; categories: Kategori[]; steps: Langkah[]; terkunci?: boolean; tutup: () => void }) {
+  const [d, setD] = useState<QuestionInput>(awal ?? { id: null, label: "", hint: "", type: "SHORT_TEXT", options: [], required: false, categoryIds: [], isActive: true, stepId: steps.find((l) => l.key === "SURVEI")?.id ?? null })
   const [opsi, setOpsi] = useState((awal?.options ?? []).join("\n"))
   const { sibuk, jalan } = useSave(tutup)
   const semua = d.categoryIds.length === 0
@@ -35,10 +36,10 @@ function Isi({ awal, categories, groups, terkunci, tutup }: { awal?: QuestionInp
     }}>
       <FieldShell id="q-label" label="Pertanyaan"><Input id="q-label" required maxLength={200} value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} /></FieldShell>
       <FieldShell id="q-hint" label="Petunjuk untuk petugas" hint="Boleh dikosongkan"><Input id="q-hint" maxLength={300} value={d.hint} onChange={(e) => setD({ ...d, hint: e.target.value })} /></FieldShell>
-      <FieldShell id="q-grup" label="Kategori pertanyaan" hint="Menjadi judul bagian di langkah Survei">
-        <NativeSelect id="q-grup" value={d.groupId ?? ""} onChange={(e) => setD({ ...d, groupId: e.target.value || null })}>
-          <option value="">Pertanyaan lainnya</option>
-          {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+      <FieldShell id="q-langkah" label="Tampil di langkah" hint="Di langkah bawaan, pertanyaan tampil setelah isian bawaannya">
+        <NativeSelect id="q-langkah" value={d.stepId ?? ""} onChange={(e) => setD({ ...d, stepId: e.target.value || null })}>
+          {!d.stepId && <option value="">Survei</option>}
+          {steps.map((g, i) => <option key={g.id} value={g.id}>{i + 1}. {g.name}</option>)}
         </NativeSelect>
       </FieldShell>
       <FieldShell id="q-jenis" label="Jenis jawaban" hint={terkunci ? "Tidak bisa diganti karena sudah ada jawaban." : undefined}>
@@ -70,19 +71,22 @@ function Isi({ awal, categories, groups, terkunci, tutup }: { awal?: QuestionInp
   )
 }
 
-export function QuestionGroupDialog({ value, children }: { value?: QuestionGroupInput; children: React.ReactNode }) {
-  return <Modal title={value ? "Ubah kategori pertanyaan" : "Tambah kategori pertanyaan"} trigger={children}>{(t) => <IsiGrup awal={value} tutup={t} />}</Modal>
+export function FormStepDialog({ value, bisaSembunyi, children }: { value?: FormStepInput; bisaSembunyi?: boolean; children: React.ReactNode }) {
+  return <Modal title={value ? "Ubah langkah" : "Tambah langkah"} trigger={children}>{(t) => <IsiLangkah awal={value} bisaSembunyi={bisaSembunyi} tutup={t} />}</Modal>
 }
 
-function IsiGrup({ awal, tutup }: { awal?: QuestionGroupInput; tutup: () => void }) {
+function IsiLangkah({ awal, bisaSembunyi, tutup }: { awal?: FormStepInput; bisaSembunyi?: boolean; tutup: () => void }) {
   const [name, setName] = useState(awal?.name ?? "")
+  const [hidden, setHidden] = useState(awal?.hidden ?? false)
   const { sibuk, jalan } = useSave(tutup)
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jalan(() => saveQuestionGroup({ id: awal?.id ?? null, name })) }}>
-      <FieldShell id="g-nama" label="Nama kategori" hint="Contoh: Pemasaran, Produksi, Keuangan">
-        <Input id="g-nama" required minLength={2} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jalan(() => saveFormStep({ id: awal?.id ?? null, name, hidden })) }}>
+      <FieldShell id="l-nama" label="Nama langkah" hint="Contoh: Keuangan, Pemasaran, Produksi">
+        <Input id="l-nama" required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </FieldShell>
-      <Simpan sibuk={sibuk}>Simpan kategori</Simpan>
+      {bisaSembunyi && <CheckRow label="Sembunyikan isian bawaan langkah ini" hint="Pertanyaan buatan admin di langkah ini tetap tampil" checked={hidden} onChange={setHidden} />}
+      {!awal && <p className="text-sm text-muted-foreground">Langkah baru tampil di formulir setelah diisi minimal satu pertanyaan aktif.</p>}
+      <Simpan sibuk={sibuk}>Simpan langkah</Simpan>
     </form>
   )
 }
