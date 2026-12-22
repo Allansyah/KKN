@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
 
-export function PublicNav({ name }: { name: string | null }) {
+export function PublicNav({ name, menu = MENU }: { name: string | null; menu?: readonly (readonly [string, string])[] }) {
   const path = usePathname()
   const [buka, setBuka] = useState(false)
-  const tautan = MENU.map(([href, label]) => {
+  const tautan = menu.map(([href, label]) => {
     const aktif = href === "/" ? path === "/" : path.startsWith(href)
     return (
       <Link

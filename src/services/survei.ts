@@ -1,3 +1,4 @@
+import { ISIAN_SISTEM } from "@/lib/form-fields"
 import { KUNCI_BAWAAN, LANGKAH_BAWAAN } from "@/lib/form-steps"
 import { can, canEditUmkm, type Actor } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
@@ -12,25 +13,65 @@ const kategoriAktif = (tambahan = "") => prisma.category.findMany({
 const skalaAktif = (tambahan = "") => prisma.businessScale.findMany({
   where: { OR: [{ isActive: true }, { id: tambahan }] }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, description: true },
 })
-/** Pertanyaan survei tambahan yang aktif, dalam urutan tampil. */
-export const pertanyaanAktif = () => prisma.surveyQuestion.findMany({
-  where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  select: { id: true, label: true, hint: true, type: true, options: true, required: true, categoryIds: true, stepId: true },
-})
+const PILIH_Q = { id: true, label: true, hint: true, type: true, options: true, required: true, categoryIds: true, stepId: true, systemKey: true, isActive: true, sortOrder: true } as const
 
-/** Langkah formulir berurutan. Langkah bawaan yang belum ada dibuat dulu, jadi aman di database baru. */
+/**
+ * Isi formulir: semua isian sistem (termasuk yang disembunyikan, supaya tidak dianggap belum ada)
+ * dan pertanyaan buatan admin yang aktif, dalam urutan tampil.
+ */
+export async function pertanyaanAktif() {
+  await seedFormulir()
+  return prisma.surveyQuestion.findMany({
+    where: { OR: [{ isActive: true }, { systemKey: { not: null } }] }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: PILIH_Q,
+  })
+}
+
+/** Langkah formulir berurutan. */
 export async function langkahForm() {
-  const ada = await prisma.formStep.findMany({ where: { key: { not: null } }, select: { key: true, name: true } })
+  await seedLangkah()
+  return prisma.formStep.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, key: true, name: true } })
+}
+
+/** Seeder langkah bawaan: hanya membuat yang belum ada, tidak pernah menimpa perubahan admin. */
+async function seedLangkah() {
+  const ada = await prisma.formStep.findMany({ select: { key: true, name: true } })
   const kurang = KUNCI_BAWAAN.filter((k) => !ada.some((s) => s.key === k))
-  if (kurang.length) {
-    const nama = new Set(ada.map((s) => s.name))
-    await prisma.formStep.createMany({
-      // Nama bawaan bisa sudah dipakai langkah buatan admin; beri tanda supaya tetap unik.
-      data: kurang.map((k) => ({ key: k, name: nama.has(LANGKAH_BAWAAN[k]) ? `${LANGKAH_BAWAAN[k]} (bawaan)` : LANGKAH_BAWAAN[k], sortOrder: KUNCI_BAWAAN.indexOf(k) })),
+  if (!kurang.length) return
+  const nama = new Set(ada.map((s) => s.name.toLowerCase()))
+  await prisma.formStep.createMany({
+    // Nama bawaan bisa sudah dipakai langkah buatan admin; beri tanda supaya tetap unik.
+    data: kurang.map((k) => ({ key: k, name: nama.has(LANGKAH_BAWAAN[k].toLowerCase()) ? `${LANGKAH_BAWAAN[k]} (bawaan)` : LANGKAH_BAWAAN[k], sortOrder: KUNCI_BAWAAN.indexOf(k) })),
+    skipDuplicates: true,
+  })
+}
+
+/**
+ * Seeder isian formulir (lib/form-fields). Aman dijalankan berkali-kali: hanya membuat isian sistem
+ * yang belum ada, tidak menimpa label, urutan, atau status yang sudah diubah admin, dan tidak menyentuh data UMKM.
+ */
+export async function seedFormulir() {
+  await seedLangkah()
+  const ada = new Set((await prisma.surveyQuestion.findMany({ where: { systemKey: { not: null } }, select: { systemKey: true } })).map((q) => q.systemKey))
+  const kurang = ISIAN_SISTEM.filter((f) => !ada.has(f.key))
+  if (!kurang.length) return
+  const langkah = new Map((await prisma.formStep.findMany({ where: { key: { not: null } }, select: { id: true, key: true } })).map((s) => [s.key, s.id]))
+  await prisma.$transaction(async (tx) => {
+    // Dua permintaan pertama bisa datang bersamaan; kunci ini membuat seeder berjalan satu per satu.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(720261222)`
+    if (await tx.surveyQuestion.count({ where: { systemKey: { in: kurang.map((f) => f.key) } } })) return
+    if (!ada.size) {
+      // Pertama kali: pertanyaan buatan admin yang sudah ada tetap di bawah isian bawaan, dan yang tanpa langkah masuk Survei.
+      await tx.surveyQuestion.updateMany({ where: { systemKey: null }, data: { sortOrder: { increment: 1000 } } })
+      await tx.surveyQuestion.updateMany({ where: { systemKey: null, stepId: null }, data: { stepId: langkah.get("SURVEI") } })
+    }
+    await tx.surveyQuestion.createMany({
+      data: kurang.map((f) => ({
+        systemKey: f.key, label: f.label, hint: f.hint ?? null, type: "SHORT_TEXT" as const, options: [], categoryIds: [],
+        required: !!f.wajib, stepId: langkah.get(f.step)!, sortOrder: ISIAN_SISTEM.indexOf(f),
+      })),
       skipDuplicates: true,
     })
-  }
-  return prisma.formStep.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, key: true, name: true, hidden: true } })
+  })
 }
 
 /** Isi awal formulir pendataan. `null` bila pengguna tidak boleh mengubah data ini. */

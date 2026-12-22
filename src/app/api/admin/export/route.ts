@@ -59,7 +59,7 @@ export async function GET(req: Request) {
   const where = adminWhere(user, { ...f, trash: undefined })
   const rows = await prisma.umkm.findMany({ where, include, orderBy: { createdAt: "desc" } })
   // Jawaban pertanyaan tambahan bersifat internal, jadi hanya ikut di ekspor kolom privat. Satu kolom per pertanyaan.
-  const pertanyaan = sensitif ? await prisma.surveyQuestion.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }) : []
+  const pertanyaan = sensitif ? await prisma.surveyQuestion.findMany({ where: { systemKey: null }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }) : []
   const jawaban: Kolom[] = pertanyaan.map((q) => [q.label, (u) => {
     const v = u.answers.find((a) => a.questionId === q.id)?.value
     if (v == null) return null

@@ -13,7 +13,7 @@ export function ReviewStep({ categories, scales, questions, goTo }: {
 }) {
   const d = useWatch<UmkmForm>() as UmkmForm
   const issues = submitIssues(d, questions)
-  const tambahan = questions.filter((q) => berlaku(q, d.categoryId))
+  const tambahan = questions.filter((q) => !q.systemKey && q.isActive !== false && berlaku(q, d.categoryId))
   const c = d.consents
   const baris: [string, string, boolean][] = [
     ["Nama usaha", d.businessName, c.PROFILE],

@@ -206,7 +206,7 @@ export async function saveUmkm(
  */
 async function answerRows(answers: Record<string, AnswerValue>) {
   const ids = Object.keys(answers)
-  const qs = ids.length ? await prisma.surveyQuestion.findMany({ where: { id: { in: ids }, isActive: true } }) : []
+  const qs = ids.length ? await prisma.surveyQuestion.findMany({ where: { id: { in: ids }, isActive: true, systemKey: null } }) : []
   const isi: { questionId: string; value: Prisma.InputJsonValue; imageKeys: string[] }[] = []
   const kosong: string[] = []
   for (const q of qs) {

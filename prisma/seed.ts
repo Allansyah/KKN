@@ -1,8 +1,9 @@
-/** Data dasar untuk semua lingkungan: role, kategori awal, dan super admin pertama. Aman dijalankan berulang. */
+/** Data dasar untuk semua lingkungan: role, kategori awal, skala, isian formulir, dan super admin pertama. Aman dijalankan berulang. */
 import { PrismaClient } from "@prisma/client"
 import bcrypt from "bcryptjs"
 import { slugify } from "../src/lib/format"
 import { ADMIN_KKN, ALL_PERMISSIONS, DEFAULT_ADMIN_KKN, SUPER_ADMIN } from "../src/lib/permissions"
+import { seedFormulir } from "../src/services/survei"
 
 const prisma = new PrismaClient()
 const KATEGORI: [string, string][] = [
@@ -30,6 +31,9 @@ async function main() {
   if ((await prisma.businessScale.count()) === 0) {
     await prisma.businessScale.createMany({ data: SKALA.map(([name, description], sortOrder) => ({ name, description, sortOrder })) })
   }
+
+  // Langkah dan isian formulir pendataan (src/lib/form-fields.ts). Hanya menambah yang belum ada.
+  await seedFormulir()
 
   if (await prisma.user.count({ where: { roleId: superRole.id } })) return console.log("Super admin sudah ada, tidak diubah.")
   const { SUPER_ADMIN_NAME: name, SUPER_ADMIN_EMAIL: email, SUPER_ADMIN_PASSWORD: password } = process.env

@@ -26,7 +26,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
       <form className="mt-8 grid grid-cols-2 items-end gap-3 lg:mt-10 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
         <label className="col-span-full flex flex-col gap-1 text-xs font-semibold text-muted-foreground lg:col-span-1">Nama usaha<Input type="search" name="q" defaultValue={f.q} className="text-foreground" /></label>
         <FilterSelect name="category" label="Kategori" options={stats.categories.map((k) => ({ value: k.slug, label: k.name }))} filter={f} />
-        <FilterSelect name="area" label="Wilayah" options={area} filter={f} />
+        {/* Hanya bila ada data wilayah, misalnya isian RT/RW tidak disembunyikan. */}
+        {area.length > 0 && <FilterSelect name="area" label="Wilayah" options={area} filter={f} />}
         <FilterSelect name="kind" label="Jenis" options={toOptions(KIND_LABEL)} filter={f} />
         <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Urutkan
           <select name="sort" defaultValue={f.sort ?? ""} className="h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground md:text-sm"><option value="">Terbaru</option><option value="name">Nama A-Z</option></select>

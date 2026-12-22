@@ -14,12 +14,13 @@ export function SurveyQuestions({ questions, judul }: { questions: SurveyQ[]; ju
   return (
     <section className={judul ? "flex flex-col gap-6 border-t pt-6" : "flex flex-col gap-6"}>
       {judul && <h3 className="text-title font-extrabold text-navy">{judul}</h3>}
-      {questions.map((q) => <Pertanyaan key={q.id} q={q} />)}
+      {questions.map((q) => <PertanyaanAdmin key={q.id} q={q} />)}
     </section>
   )
 }
 
-function Pertanyaan({ q }: { q: SurveyQ }) {
+/** Satu pertanyaan buatan admin. */
+export function PertanyaanAdmin({ q }: { q: SurveyQ }) {
   const name = `answers.${q.id}`
   const label = q.required ? `${q.label} (wajib)` : q.label
   const hint = q.hint ?? undefined

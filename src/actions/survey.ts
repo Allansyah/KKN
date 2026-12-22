@@ -7,9 +7,10 @@ import { audit } from "@/lib/audit"
 import { authorize } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
 import { QUESTION_TYPE_LABEL, keys } from "@/lib/labels"
-import { BISA_DISEMBUNYIKAN } from "@/lib/form-steps"
+import { ISIAN_SISTEM, SISTEM } from "@/lib/form-fields"
+import { KUNCI_BAWAAN, LANGKAH_BAWAAN } from "@/lib/form-steps"
 import { prisma } from "@/lib/prisma"
-import { langkahForm } from "@/services/survei"
+import { langkahForm, seedFormulir } from "@/services/survei"
 
 const segar = () => revalidatePath("/admin", "layout")
 const PILIHAN = ["SINGLE_CHOICE", "MULTI_CHOICE"]
@@ -40,12 +41,14 @@ export async function saveQuestion(input: QuestionInput): Promise<Result> {
     const data = { ...d, stepId, hint: d.hint || null, options: PILIHAN.includes(d.type) ? [...new Set(d.options)] : [] }
     if (id) {
       const lama = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id }, include: { _count: { select: { answers: true } } } })
+      if (lama.systemKey) throw new UserError("Isian sistem diubah lewat tombol Edit pada isian itu.")
+      // Pindah langkah: taruh di akhir langkah barunya.
+      if (lama.stepId !== stepId) Object.assign(data, { sortOrder: await akhirUrutan() })
       // Jawaban lama disimpan sesuai jenisnya, jadi jenis tidak boleh diganti setelah ada jawaban.
       if (lama._count.answers && lama.type !== d.type) throw new UserError("Jenis jawaban tidak bisa diganti karena sudah ada jawaban. Buat pertanyaan baru saja.")
       await prisma.surveyQuestion.update({ where: { id }, data })
     } else {
-      const akhir = await prisma.surveyQuestion.aggregate({ _max: { sortOrder: true } })
-      const q = await prisma.surveyQuestion.create({ data: { ...data, sortOrder: (akhir._max.sortOrder ?? -1) + 1 } })
+      const q = await prisma.surveyQuestion.create({ data: { ...data, sortOrder: await akhirUrutan() } })
       await audit(user.id, "QUESTION_SAVE", "SurveyQuestion", q.id, { label: q.label, baru: true })
       return segar()
     }
@@ -54,10 +57,86 @@ export async function saveQuestion(input: QuestionInput): Promise<Result> {
   })
 }
 
+const akhirUrutan = async () => ((await prisma.surveyQuestion.aggregate({ _max: { sortOrder: true } }))._max.sortOrder ?? 999) + 1
+
+const sistemSchema = z.object({
+  id: z.uuid(),
+  label: z.string().trim().min(2, "Label minimal 2 karakter").max(200),
+  hint: z.string().trim().max(300),
+  stepId: z.uuid(),
+  required: z.boolean(),
+})
+export type SystemFieldInput = z.infer<typeof sistemSchema>
+
+/** Isian sistem: label, petunjuk, langkah, dan wajib bisa diubah. Kolom datanya tetap. */
+export async function saveSystemField(input: SystemFieldInput): Promise<Result> {
+  return run(async () => {
+    const user = await authorize("survey.manage")
+    const d = sistemSchema.parse(input)
+    const lama = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: d.id } })
+    const f = lama.systemKey ? SISTEM.get(lama.systemKey) : undefined
+    if (!f) throw new UserError("Ini bukan isian sistem.")
+    if (!(await prisma.formStep.count({ where: { id: d.stepId } }))) throw new UserError("Langkah formulir tidak ditemukan. Muat ulang halaman.")
+    await prisma.surveyQuestion.update({
+      where: { id: d.id },
+      data: {
+        label: d.label, hint: d.hint || null, stepId: d.stepId,
+        // Wajib hanya bisa diubah pada isian yang memang bisa kosong; yang terkunci selalu wajib.
+        required: f.bisaWajib ? d.required : !!f.wajib,
+        ...(lama.stepId !== d.stepId && { sortOrder: await akhirUrutan() }),
+      },
+    })
+    await audit(user.id, "QUESTION_SAVE", "SurveyQuestion", d.id, { isian: f.key, label: d.label })
+    segar()
+  })
+}
+
+/** Menyembunyikan atau memulihkan isian. Datanya tidak dihapus. Isian terkunci tidak bisa disembunyikan. */
+export async function setQuestionActive(id: string, aktif: boolean): Promise<Result> {
+  return run(async () => {
+    const user = await authorize("survey.manage")
+    const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) } })
+    if (!aktif && q.systemKey && SISTEM.get(q.systemKey)?.kunci) throw new UserError(`"${q.label}" wajib ada, jadi tidak bisa disembunyikan.`)
+    await prisma.surveyQuestion.update({ where: { id }, data: { isActive: aktif } })
+    await audit(user.id, "QUESTION_SAVE", "SurveyQuestion", id, { label: q.label, aktif })
+    segar()
+  })
+}
+
+/**
+ * Mengembalikan isian sistem dan langkah bawaan seperti hasil seeder: label, petunjuk, wajib,
+ * langkah, urutan, dan tampil. Pertanyaan dan langkah buatan admin tidak dihapus, hanya ditaruh setelahnya.
+ */
+export async function resetFormulir(): Promise<Result> {
+  return run(async () => {
+    const user = await authorize("survey.manage")
+    await seedFormulir()
+    const langkah = await langkahForm()
+    const id = new Map(langkah.map((s) => [s.key, s.id]))
+    const bawaan = new Set(KUNCI_BAWAAN.map((k) => LANGKAH_BAWAAN[k].toLowerCase()))
+    // Nama bawaan yang sedang dipakai langkah buatan admin dilewati supaya tetap unik.
+    const dipakai = new Set(langkah.filter((s) => !s.key && bawaan.has(s.name.toLowerCase())).map((s) => s.name.toLowerCase()))
+    await prisma.$transaction([
+      ...KUNCI_BAWAAN.map((k, i) => prisma.formStep.update({ where: { key: k }, data: { sortOrder: i, ...(!dipakai.has(LANGKAH_BAWAAN[k].toLowerCase()) && { name: LANGKAH_BAWAAN[k] }) } })),
+      ...langkah.filter((s) => !s.key).map((s, i) => prisma.formStep.update({ where: { id: s.id }, data: { sortOrder: 100 + i } })),
+      ...ISIAN_SISTEM.map((f, i) => prisma.surveyQuestion.update({
+        where: { systemKey: f.key },
+        data: { label: f.label, hint: f.hint ?? null, required: !!f.wajib, isActive: true, stepId: id.get(f.step)!, sortOrder: i },
+      })),
+      prisma.surveyQuestion.updateMany({ where: { systemKey: null, sortOrder: { lt: 1000 } }, data: { sortOrder: { increment: 1000 } } }),
+    ])
+    await audit(user.id, "QUESTION_SAVE", "SurveyQuestion", null, { kembalikanBawaan: true })
+    segar()
+  })
+}
+
 /** Pertanyaan yang sudah punya jawaban hanya bisa dinonaktifkan supaya jawaban lama tetap ada. */
 export async function deleteQuestion(id: string): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
+    if ((await prisma.surveyQuestion.findUnique({ where: { id: z.uuid().parse(id) } }))?.systemKey) {
+      throw new UserError("Isian sistem tidak bisa dihapus. Sembunyikan saja bila tidak dipakai.")
+    }
     if (await prisma.surveyAnswer.count({ where: { questionId: z.uuid().parse(id) } })) {
       throw new UserError("Pertanyaan ini sudah punya jawaban. Nonaktifkan saja supaya jawabannya tidak hilang.")
     }
@@ -87,38 +166,36 @@ export async function moveQuestion(id: string, arah: -1 | 1): Promise<Result> {
 const langkahSchema = z.object({
   id: z.uuid().nullable(),
   name: z.string().trim().min(2, "Nama langkah minimal 2 karakter").max(40),
-  hidden: z.boolean(),
 })
 export type FormStepInput = z.infer<typeof langkahSchema>
 
-/** Langkah bawaan hanya bisa diganti nama (dan disembunyikan bila isiannya tidak wajib). */
+/** Ganti nama langkah, atau buat langkah baru di akhir. */
 export async function saveFormStep(input: FormStepInput): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
-    const { id, name, hidden } = langkahSchema.parse(input)
+    const { id, name } = langkahSchema.parse(input)
     if (["persetujuan", "tinjau"].includes(name.toLowerCase())) throw new UserError(`"${name}" sudah dipakai langkah akhir formulir.`)
     const sama = await prisma.formStep.findFirst({ where: { name: { equals: name, mode: "insensitive" }, NOT: id ? { id } : undefined } })
     if (sama) throw new UserError(`Langkah "${sama.name}" sudah ada.`)
     let s
     if (id) {
-      const lama = await prisma.formStep.findUniqueOrThrow({ where: { id } })
-      if (hidden && !(lama.key && BISA_DISEMBUNYIKAN.includes(lama.key))) throw new UserError("Isian bawaan langkah ini wajib, jadi tidak bisa disembunyikan.")
-      s = await prisma.formStep.update({ where: { id }, data: { name, hidden: !!lama.key && hidden } })
+      s = await prisma.formStep.update({ where: { id }, data: { name } })
     } else {
       const akhir = await prisma.formStep.aggregate({ _max: { sortOrder: true } })
       s = await prisma.formStep.create({ data: { name, sortOrder: (akhir._max.sortOrder ?? -1) + 1 } })
     }
-    await audit(user.id, "STEP_SAVE", "FormStep", s.id, { name, baru: !id, sembunyi: s.hidden })
+    await audit(user.id, "STEP_SAVE", "FormStep", s.id, { name, baru: !id })
     segar()
   })
 }
 
-/** Hanya langkah buatan admin. Pertanyaan di dalamnya tidak terhapus, pindah ke langkah Survei. */
+/** Hanya langkah buatan admin tanpa isian sistem. Pertanyaan buatan admin di dalamnya pindah ke langkah Survei. */
 export async function deleteFormStep(id: string): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
     const s = await prisma.formStep.findUniqueOrThrow({ where: { id: z.uuid().parse(id) } })
-    if (s.key) throw new UserError("Langkah bawaan tidak bisa dihapus.")
+    if (s.key) throw new UserError("Langkah bawaan tidak bisa dihapus. Langkah yang kosong otomatis tidak tampil di formulir.")
+    if (await prisma.surveyQuestion.count({ where: { stepId: id, systemKey: { not: null } } })) throw new UserError("Pindahkan dulu isian sistem di langkah ini ke langkah lain.")
     await prisma.formStep.delete({ where: { id } })
     await audit(user.id, "STEP_DELETE", "FormStep", id, { name: s.name })
     segar()

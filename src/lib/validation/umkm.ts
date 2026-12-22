@@ -3,6 +3,7 @@ import {
   AVAILABILITY_LABEL, BUSINESS_STATUS_LABEL, CONSENT_TEXT, IMAGE_TYPE_LABEL, KIND_LABEL, LEGAL_LABEL,
   ASSISTANCE_LABEL, DAYS, ONLINE_READY_LABEL, PAYMENTS, PLATFORM_LABEL, keys,
 } from "@/lib/labels"
+import { cekSistem, lengkapi } from "@/lib/form-fields"
 import { normalizePhone, uuid } from "@/lib/format"
 
 /** Skema ini longgar (boleh kosong) supaya draft selalu bisa disimpan; kelengkapan dicek di `submitIssues`. */
@@ -41,8 +42,13 @@ export type AnswerValue = z.infer<typeof answerValue>
 export type SurveyQ = {
   id: string; label: string; hint: string | null; type: "SHORT_TEXT" | "LONG_TEXT" | "NUMBER" | "SINGLE_CHOICE" | "MULTI_CHOICE" | "YES_NO" | "PHOTO"
   options: string[]; required: boolean; categoryIds: string[]
-  /** Langkah formulir tempat pertanyaan tampil. Kosong (atau tidak ada, pada bekal offline lama) berarti langkah Survei. */
+  /** Langkah formulir tempat pertanyaan tampil: id langkah, atau kunci langkah bawaan. Kosong berarti langkah Survei. */
   stepId?: string | null
+  /** Isian sistem (lib/form-fields). Kosong untuk pertanyaan buatan admin. */
+  systemKey?: string | null
+  /** Isian sistem yang disembunyikan tetap dikirim dengan isActive false. */
+  isActive?: boolean
+  sortOrder?: number
 }
 /** Pertanyaan berlaku untuk semua kategori bila categoryIds kosong. */
 export const berlaku = (q: Pick<SurveyQ, "categoryIds">, categoryId: string) => !q.categoryIds.length || q.categoryIds.includes(categoryId)
@@ -157,20 +163,23 @@ export const EMPTY_UMKM: UmkmForm = {
 /** `step`: kunci langkah bawaan (lihat lib/form-steps), PERSETUJUAN, atau id langkah sebuah pertanyaan. */
 export type Issue = { step: string; message: string }
 
-/** Syarat minimum sebelum dikirim untuk verifikasi. NIB, foto, dan titik peta sengaja tidak diwajibkan. */
+/**
+ * Syarat sebelum dikirim untuk verifikasi, mengikuti pengaturan isian di halaman Pertanyaan survei:
+ * isian yang disembunyikan tidak pernah wajib. NIB, foto, dan titik peta awalnya tidak wajib.
+ */
 export function submitIssues(d: UmkmForm, questions: SurveyQ[] = []): Issue[] {
   const r: Issue[] = []
-  const wajib = (ok: unknown, step: string, message: string) => { if (!ok) r.push({ step, message }) }
-  wajib(d.businessName, "IDENTITAS", "Nama usaha belum diisi")
-  wajib(d.ownerName, "IDENTITAS", "Nama pemilik belum diisi")
-  wajib(d.categoryId, "IDENTITAS", "Kategori belum dipilih")
-  wajib(d.description.length >= 10, "IDENTITAS", "Deskripsi usaha minimal 10 karakter")
-  wajib(d.privatePhone || d.whatsapp, "IDENTITAS", "Isi nomor kontak pemilik atau WhatsApp bisnis")
-  wajib(d.address, "LOKASI", "Alamat lokasi usaha belum diisi")
-  wajib(d.rw, "LOKASI", "RW belum diisi")
-  wajib(d.products.length, "PRODUK", "Tambahkan minimal satu produk atau jasa")
-  for (const q of questions) if (q.required && berlaku(q, d.categoryId)) wajib(terjawab(d.answers[q.id]), q.stepId ?? "SURVEI", `Pertanyaan survei belum dijawab: ${q.label}`)
-  wajib(d.consents.ADMIN_DATA, "PERSETUJUAN", "Pemilik harus memahami penggunaan data untuk administrasi kelurahan")
+  for (const q of lengkapi(questions)) {
+    if (q.isActive === false || !q.required) continue
+    const step = q.stepId ?? "SURVEI"
+    if (q.systemKey) {
+      const pesan = cekSistem(q.systemKey, d, q.label)
+      if (pesan) r.push({ step, message: pesan })
+    } else if (berlaku(q, d.categoryId) && !terjawab(d.answers[q.id])) {
+      r.push({ step, message: `Pertanyaan survei belum dijawab: ${q.label}` })
+    }
+  }
+  if (!d.consents.ADMIN_DATA) r.push({ step: "PERSETUJUAN", message: "Pemilik harus memahami penggunaan data untuk administrasi kelurahan" })
   return r
 }
 

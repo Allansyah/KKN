@@ -90,6 +90,18 @@ export async function listFeatured(take: number) {
   return rows.map(toCard)
 }
 
+/**
+ * Menu Peta tampil selama titik peta masih dikumpulkan, atau masih ada UMKM yang punya titik.
+ * Bila isian titik peta disembunyikan dan belum ada titik sama sekali, peta hanya akan kosong.
+ */
+export async function adaPeta() {
+  const [isian, titik] = await Promise.all([
+    prisma.surveyQuestion.findUnique({ where: { systemKey: "titikPeta" }, select: { isActive: true } }),
+    prisma.umkm.count({ where: { AND: [PUBLIC_WHERE, { consents: { some: { consentType: "LOCATION", isGranted: true } } }], latitude: { not: null }, longitude: { not: null } } }),
+  ])
+  return (isian?.isActive ?? true) || titik > 0
+}
+
 export async function listPins() {
   const rows = await prisma.umkm.findMany({
     where: {

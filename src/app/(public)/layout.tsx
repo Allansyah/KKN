@@ -4,12 +4,14 @@ import { MENU } from "@/components/layout/menu"
 import { PublicNav } from "@/components/layout/public-nav"
 import { getCurrentUser } from "@/lib/auth"
 import { getSettings } from "@/lib/settings"
+import { adaPeta } from "@/services/public"
 
 // Data berubah kapan saja (publikasi, pencabutan persetujuan), jadi selalu dibaca langsung.
 export const dynamic = "force-dynamic"
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const [s, user] = await Promise.all([getSettings(), getCurrentUser()])
+  const [s, user, peta] = await Promise.all([getSettings(), getCurrentUser(), adaPeta()])
+  const menu = MENU.filter(([href]) => peta || href !== "/peta")
   const kontak = s.contactAddress || s.contactPhone || s.contactEmail
   return (
     <>
@@ -17,7 +19,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <header className="sticky top-0 z-30 bg-card">
         <div className="wadah flex h-18 items-center justify-between gap-4">
           <Link href="/" aria-label="Halaman utama"><Brand className="h-11" /></Link>
-          <PublicNav name={user?.name ?? null} />
+          <PublicNav name={user?.name ?? null} menu={menu} />
         </div>
       </header>
       <main id="isi" className="flex-1">{children}</main>
@@ -32,7 +34,7 @@ export default async function PublicLayout({ children }: { children: React.React
             <nav aria-label="Tautan footer" className="min-w-0">
               <h2 className="text-sm font-bold text-navy">Jelajahi</h2>
               <ul className="mt-2 flex flex-col lg:mt-3 lg:gap-1">
-                {MENU.map(([href, label]) => <li key={href}><Link href={href} className="tautan inline-flex min-h-11 items-center lg:min-h-0">{label}</Link></li>)}
+                {menu.map(([href, label]) => <li key={href}><Link href={href} className="tautan inline-flex min-h-11 items-center lg:min-h-0">{label}</Link></li>)}
               </ul>
             </nav>
             <div className="min-w-0">

@@ -3,29 +3,24 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, ListChecks, Loader2, Plus, Save, Send, Smartphone, Trash2 } from "lucide-react"
-import { FormProvider, useFieldArray, useForm, useFormContext, useWatch } from "react-hook-form"
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, ListChecks, Loader2, Save, Send, Smartphone } from "lucide-react"
+import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { cn } from "cn"
-import { AreaField, CheckField, MultiCheck, SelectField, TextField } from "@/components/forms/fields"
-import { ImageUpload, PhotoQueue } from "@/components/forms/image-upload"
-import { LocationStep } from "@/components/forms/location-step"
-import { ProductFields } from "@/components/forms/product-fields"
+import { CheckField } from "@/components/forms/fields"
+import { PhotoQueue } from "@/components/forms/image-upload"
 import { ReviewStep } from "@/components/forms/review-step"
-import { SurveyQuestions } from "@/components/forms/survey-questions"
+import { PertanyaanAdmin } from "@/components/forms/survey-questions"
+import { IsianSistemField, type Skala } from "@/components/forms/system-field"
 import { useDraftSync } from "@/components/forms/use-draft-sync"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import {
-  ASSISTANCE_LABEL, BUSINESS_STATUS_LABEL, CONSENT_TEXT, CONSENT_VERSION, DAYS, IMAGE_TYPE_LABEL, LEGAL_LABEL, ONLINE_READY_LABEL, PAYMENTS, PLATFORM_LABEL, keys,
-} from "@/lib/labels"
+import { SISTEM } from "@/lib/form-fields"
+import { CONSENT_TEXT, CONSENT_VERSION, keys } from "@/lib/labels"
 import { langkahUntuk, susunLangkah, type FormStepDef, type Langkah } from "@/lib/form-steps"
 import { KirimGagal, submitUmkm } from "@/lib/offline/draft"
-import { emptyProduct, submitIssues, umkmSchema, type SurveyQ, type UmkmForm as Values } from "@/lib/validation/umkm"
+import { submitIssues, umkmSchema, type SurveyQ, type UmkmForm as Values } from "@/lib/validation/umkm"
 
-type Skala = { id: string; name: string; description: string | null }
-const opsi = (o: Record<string, string>) => Object.entries(o).map(([value, label]) => ({ value, label }))
-const sama = (a: readonly string[]) => a.map((x) => ({ value: x, label: x }))
 
 export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey, bisaKirim, categories, scales, questions, steps, revisionNote, selesai, survei = false, halaman = false }: {
   id: string; userId: string; petugas: string; initial: Values; revision: number; lastClientKey: string | null
@@ -105,42 +100,29 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
   /** Isi satu langkah. Dipakai per langkah (HP) maupun semuanya sekaligus (desktop). */
   const isi = (l: Langkah, goTo: (step: string) => void = (k) => setStep(langkahUntuk(langkah, k))) => (
     <div className="flex flex-col gap-6">
-            {l.isianBawaan && l.bawaan === "IDENTITAS" && <IdentityStep categories={categories} scales={scales} />}
-            {l.isianBawaan && l.bawaan === "LOKASI" && <LocationStep />}
-            {l.isianBawaan && l.bawaan === "LEGALITAS" && <LegalStep />}
-            {l.isianBawaan && l.bawaan === "PRODUK" && <ProductStep />}
-            {l.isianBawaan && l.bawaan === "PEMESANAN" && <OrderStep />}
-            {l.isianBawaan && l.bawaan === "MEDSOS" && (
-              <div className="grid gap-5 sm:grid-cols-2">
-                <p className="text-sm text-muted-foreground sm:col-span-2">Isi yang ada saja. Salin tautannya dari tombol Bagikan di aplikasi pemilik.</p>
-                {keys(PLATFORM_LABEL).map((p) => <TextField key={p} name={`social.${p}`} label={PLATFORM_LABEL[p]} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://" />)}
+      {l.questions.length > 0 && (
+        <div className="grid gap-5 sm:grid-cols-2">
+          {l.questions.map((q) => {
+            const label = q.required ? `${q.label} (wajib)` : q.label
+            const penuh = !q.systemKey || SISTEM.get(q.systemKey)?.penuh
+            return (
+              <div key={q.id} className={cn("min-w-0", penuh && "sm:col-span-2")}>
+                {q.systemKey
+                  ? <IsianSistemField k={q.systemKey} label={label} hint={q.hint ?? undefined} categories={categories} scales={scales} />
+                  : <PertanyaanAdmin q={q} />}
               </div>
-            )}
-            {l.isianBawaan && l.bawaan === "FOTO" && (
-              <div className="flex flex-col gap-8">
-                {(["STOREFRONT", "PRODUCT", "PACKAGING", "PRODUCTION", "OTHER"] as const).map((t) => (
-                  <TypedImages key={t} type={t} hint={t === "PRODUCTION" ? "Hanya bila pemilik bersedia." : t === "PRODUCT" ? "Foto per produk diisi di langkah Produk." : undefined} />
-                ))}
-              </div>
-            )}
-            {l.isianBawaan && l.bawaan === "SURVEI" && (
-              <div className="flex flex-col gap-6">
-                <p className="text-sm text-muted-foreground">Semua isian di langkah ini internal dan tidak ditampilkan ke publik.</p>
-                <AreaField name="challenges" label="Kendala utama usaha" />
-                <MultiCheck name="assistance" label="Kebutuhan pendampingan" options={opsi(ASSISTANCE_LABEL)} />
-                <AreaField name="hopes" label="Harapan pemilik terhadap pengembangan UMKM" />
-                <AreaField name="notes" label="Catatan petugas survei" />
-              </div>
-            )}
-            {l.akhir === "PERSETUJUAN" && (
-              <div className="flex flex-col gap-3">
-                <p className="mb-1">Bacakan satu per satu kepada pemilik. Centang hanya yang disetujui. Bagian yang tidak disetujui tidak akan tampil di website.</p>
-                {keys(CONSENT_TEXT).map((c) => <CheckField key={c} name={`consents.${c}`} label={CONSENT_TEXT[c]} hint={c === "ADMIN_DATA" ? "Wajib sebelum data dikirim" : undefined} />)}
-                <p className="text-sm text-muted-foreground">Tanggal dan nama petugas dicatat otomatis. Versi pernyataan {CONSENT_VERSION}.</p>
-              </div>
-            )}
-            {!l.isianBawaan && <p className="text-sm text-muted-foreground">Jawaban di langkah ini internal dan tidak ditampilkan ke publik.</p>}
-            <SurveyQuestions questions={l.questions} judul={l.isianBawaan ? "Pertanyaan tambahan" : undefined} />
+            )
+          })}
+        </div>
+      )}
+      {l.questions.some((q) => !q.systemKey) && <p className="text-sm text-muted-foreground">Jawaban pertanyaan tambahan bersifat internal dan tidak ditampilkan ke publik.</p>}
+      {l.akhir === "PERSETUJUAN" && (
+        <div className="flex flex-col gap-3">
+          <p className="mb-1">Bacakan satu per satu kepada pemilik. Centang hanya yang disetujui. Bagian yang tidak disetujui tidak akan tampil di website.</p>
+          {keys(CONSENT_TEXT).map((c) => <CheckField key={c} name={`consents.${c}`} label={CONSENT_TEXT[c]} hint={c === "ADMIN_DATA" ? "Wajib sebelum data dikirim" : undefined} />)}
+          <p className="text-sm text-muted-foreground">Tanggal dan nama petugas dicatat otomatis. Versi pernyataan {CONSENT_VERSION}.</p>
+        </div>
+      )}
       {l.akhir === "TINJAU" && <ReviewStep categories={categories} scales={scales} questions={questions} goTo={goTo} />}
     </div>
   )
@@ -347,98 +329,5 @@ function SyncDetail({ sync, id, survei }: { sync: Sync; id: string; survei: bool
         </div>
       )}
     </div>
-  )
-}
-
-function IdentityStep({ categories, scales }: { categories: { id: string; name: string }[]; scales: Skala[] }) {
-  const skalaId = useWatch<Values, "scaleId">({ name: "scaleId" })
-  const skala = scales.find((k) => k.id === skalaId)
-  return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <TextField name="businessName" label="Nama usaha" hint="Isi ini dulu agar draft bisa disimpan ke server" autoCapitalize="words" autoComplete="off" />
-      <TextField name="brand" label="Merek atau brand" />
-      <TextField name="ownerName" label="Nama pemilik" autoCapitalize="words" autoComplete="off" />
-      <TextField name="privatePhone" label="Nomor kontak pemilik" internal type="tel" placeholder="0812..." />
-      <SelectField name="categoryId" label="Kategori usaha" placeholder="Pilih kategori" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
-      <TextField name="subcategory" label="Subkategori" placeholder="Contoh: Katering" />
-      <SelectField name="scaleId" label="Skala usaha" internal placeholder="Belum diketahui" options={scales.map((k) => ({ value: k.id, label: k.name }))} hint={skala?.description ?? "Ditentukan dari modal usaha atau hasil penjualan per tahun"} />
-      <SelectField name="onlineReady" label="Produk bisa dipasarkan secara online" internal options={opsi(ONLINE_READY_LABEL)} />
-      <TextField name="establishedYear" label="Tahun mulai usaha" number="decimal" placeholder="2019" />
-      <SelectField name="businessStatus" label="Status usaha" options={opsi(BUSINESS_STATUS_LABEL)} />
-      <AreaField name="description" label="Deskripsi usaha" hint="Apa yang dijual, keunikan, dan siapa pelanggannya" rows={4} className="sm:col-span-2" />
-      <div className="sm:col-span-2"><TypedImages type="MAIN" max={1} /></div>
-    </div>
-  )
-}
-
-function LegalStep() {
-  const { watch } = useFormContext<Values>()
-  return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <p className="text-sm text-muted-foreground sm:col-span-2">NIB tidak wajib. Website ini hanya mencatat statusnya dan tidak menerbitkan NIB. Bila pemilik ingin dibantu, centang pendampingan NIB di langkah Kebutuhan.</p>
-      <SelectField name="nibStatus" label="NIB" options={opsi(LEGAL_LABEL)} />
-      {watch("nibStatus") === "OWNED" ? <TextField name="nibNumber" label="Nomor NIB" internal inputMode="numeric" maxLength={13} hint="13 angka, boleh dikosongkan" /> : <span className="max-sm:hidden" />}
-      <SelectField name="halalStatus" label="Sertifikat halal" options={opsi(LEGAL_LABEL)} />
-      <SelectField name="permitStatus" label="PIRT atau izin lain yang relevan" options={opsi(LEGAL_LABEL)} />
-      <TextField name="otherCertification" label="Sertifikasi lain" internal className="sm:col-span-2" />
-    </div>
-  )
-}
-
-function ProductStep() {
-  const { control, watch } = useFormContext<Values>()
-  const { fields, append, remove } = useFieldArray({ control, name: "products", keyName: "rowKey" })
-  return (
-    <div className="flex flex-col gap-4">
-      {!fields.length && <p className="text-sm text-muted-foreground">Belum ada produk. Satu UMKM boleh punya banyak produk atau jasa.</p>}
-      {fields.map((f, i) => (
-        <details key={f.rowKey} open={i === fields.length - 1} className="rounded-lg border bg-card">
-          <summary className="flex min-h-14 cursor-pointer items-center px-4 font-semibold">{i + 1}. {watch(`products.${i}.name`) || "Produk baru"}</summary>
-          <div className="border-t p-4">
-            <ProductFields prefix={`products.${i}.`} />
-            <Button type="button" variant="ghost" size="lg" className="mt-3 text-destructive" onClick={() => { if (confirm("Hapus produk ini?")) remove(i) }}><Trash2 />Hapus produk</Button>
-          </div>
-        </details>
-      ))}
-      <Button type="button" size="xl" variant="outline" onClick={() => append(emptyProduct(), { shouldFocus: false })}><Plus />Tambah produk</Button>
-    </div>
-  )
-}
-
-function OrderStep() {
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextField name="whatsapp" label="Nomor WhatsApp bisnis" type="tel" placeholder="0812..." hint="Tampil ke publik hanya bila disetujui di langkah Persetujuan" />
-        <TextField name="altPhone" label="Nomor telepon alternatif" internal type="tel" />
-        <CheckField name="acceptsOnline" label="Menerima pesanan online" />
-        <CheckField name="acceptsWalkIn" label="Menerima pembelian langsung" />
-        <CheckField name="hasDelivery" label="Tersedia layanan antar" />
-        <CheckField name="hasPickup" label="Bisa diambil langsung" />
-        <TextField name="deliveryArea" label="Area pengiriman" className="sm:col-span-2" />
-        <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-          <TextField name="openTime" label="Jam buka" type="time" />
-          <TextField name="closeTime" label="Jam tutup" type="time" />
-        </div>
-      </div>
-      <MultiCheck rapat semua="Setiap hari" name="openDays" label="Hari operasional" options={sama(DAYS)} />
-      <MultiCheck rapat name="paymentMethods" label="Metode pembayaran yang diterima" options={sama(PAYMENTS)} />
-    </div>
-  )
-}
-
-function TypedImages({ type, hint, max }: { type: keyof typeof IMAGE_TYPE_LABEL; hint?: string; max?: number }) {
-  const { watch, setValue, getValues } = useFormContext<Values>()
-  return (
-    <ImageUpload
-      label={IMAGE_TYPE_LABEL[type]} hint={hint} max={max} value={watch("images").filter((i) => i.imageType === type)}
-      onChange={(ubah) => {
-        const semua = getValues("images")
-        setValue("images", [
-          ...semua.filter((i) => i.imageType !== type),
-          ...ubah(semua.filter((i) => i.imageType === type)).map((i) => ({ ...i, imageType: type })),
-        ], { shouldDirty: true })
-      }}
-    />
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { saveFormStep, saveQuestion, type FormStepInput, type QuestionInput } from "@/actions/survey"
+import { saveFormStep, saveQuestion, saveSystemField, type FormStepInput, type QuestionInput, type SystemFieldInput } from "@/actions/survey"
 import { Modal, Simpan, useSave } from "@/components/admin/manage-forms"
 import { CheckRow, FieldShell } from "@/components/forms/fields"
 import { Input } from "@/components/ui/input"
@@ -71,22 +71,48 @@ function Isi({ awal, categories, steps, terkunci, tutup }: { awal?: QuestionInpu
   )
 }
 
-export function FormStepDialog({ value, bisaSembunyi, children }: { value?: FormStepInput; bisaSembunyi?: boolean; children: React.ReactNode }) {
-  return <Modal title={value ? "Ubah langkah" : "Tambah langkah"} trigger={children}>{(t) => <IsiLangkah awal={value} bisaSembunyi={bisaSembunyi} tutup={t} />}</Modal>
+export function FormStepDialog({ value, children }: { value?: FormStepInput; children: React.ReactNode }) {
+  return <Modal title={value ? "Ubah langkah" : "Tambah langkah"} trigger={children}>{(t) => <IsiLangkah awal={value} tutup={t} />}</Modal>
 }
 
-function IsiLangkah({ awal, bisaSembunyi, tutup }: { awal?: FormStepInput; bisaSembunyi?: boolean; tutup: () => void }) {
+function IsiLangkah({ awal, tutup }: { awal?: FormStepInput; tutup: () => void }) {
   const [name, setName] = useState(awal?.name ?? "")
-  const [hidden, setHidden] = useState(awal?.hidden ?? false)
   const { sibuk, jalan } = useSave(tutup)
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jalan(() => saveFormStep({ id: awal?.id ?? null, name, hidden })) }}>
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jalan(() => saveFormStep({ id: awal?.id ?? null, name })) }}>
       <FieldShell id="l-nama" label="Nama langkah" hint="Contoh: Keuangan, Pemasaran, Produksi">
         <Input id="l-nama" required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </FieldShell>
-      {bisaSembunyi && <CheckRow label="Sembunyikan isian bawaan langkah ini" hint="Pertanyaan buatan admin di langkah ini tetap tampil" checked={hidden} onChange={setHidden} />}
-      {!awal && <p className="text-sm text-muted-foreground">Langkah baru tampil di formulir setelah diisi minimal satu pertanyaan aktif.</p>}
+      {!awal && <p className="text-sm text-muted-foreground">Langkah baru tampil di formulir setelah diisi minimal satu isian aktif. Isian bisa dipindah ke sini lewat tombol Edit.</p>}
       <Simpan sibuk={sibuk}>Simpan langkah</Simpan>
+    </form>
+  )
+}
+
+/** Isian sistem: kolom datanya tetap, jadi yang diubah hanya tampilan, langkah, dan wajib. */
+export function SystemFieldDialog({ value, steps, bisaWajib, children }: {
+  value: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; children: React.ReactNode
+}) {
+  return <Modal title="Edit isian" trigger={children}>{(t) => <IsiSistem awal={value} steps={steps} bisaWajib={bisaWajib} tutup={t} />}</Modal>
+}
+
+function IsiSistem({ awal, steps, bisaWajib, tutup }: { awal: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; tutup: () => void }) {
+  const [d, setD] = useState(awal)
+  const { sibuk, jalan } = useSave(tutup)
+  return (
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jalan(() => saveSystemField(d)) }}>
+      <FieldShell id="s-label" label="Label"><Input id="s-label" required minLength={2} maxLength={200} value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} /></FieldShell>
+      <FieldShell id="s-hint" label="Petunjuk untuk petugas" hint="Boleh dikosongkan"><Input id="s-hint" maxLength={300} value={d.hint} onChange={(e) => setD({ ...d, hint: e.target.value })} /></FieldShell>
+      <FieldShell id="s-langkah" label="Tampil di langkah" hint="Pindah langkah: isian ditaruh di akhir langkah barunya">
+        <NativeSelect id="s-langkah" value={d.stepId} onChange={(e) => setD({ ...d, stepId: e.target.value })}>
+          {steps.map((g, i) => <option key={g.id} value={g.id}>{i + 1}. {g.name}</option>)}
+        </NativeSelect>
+      </FieldShell>
+      {bisaWajib
+        ? <CheckRow label="Wajib diisi sebelum data dikirim" checked={d.required} onChange={(required) => setD({ ...d, required })} />
+        : <p className="text-sm text-muted-foreground">{d.required ? "Isian ini selalu wajib." : "Isian ini selalu punya nilai, jadi tidak perlu diatur wajib."}</p>}
+      <p className="text-sm text-muted-foreground">Jenis jawaban dan tempat datanya tetap, karena dipakai katalog, peta, laporan, dan ekspor.</p>
+      <Simpan sibuk={sibuk}>Simpan isian</Simpan>
     </form>
   )
 }

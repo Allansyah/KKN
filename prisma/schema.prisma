@@ -368,6 +368,8 @@ model SurveyQuestion {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   answers     SurveyAnswer[]
+  /// Isian sistem (lib/form-fields): datanya di kolom Umkm, bukan SurveyAnswer. Kosong untuk pertanyaan buatan admin.
+  systemKey   String?        @unique
   /// Langkah formulir tempat pertanyaan tampil. Kosong berarti langkah Survei.
   stepId      String?
   step        FormStep?      @relation(fields: [stepId], references: [id], onDelete: SetNull)
@@ -375,15 +377,12 @@ model SurveyQuestion {
   @@index([stepId])
 }
 
-/// Langkah formulir pendataan. Langkah bawaan (key terisi) berisi isian inti dan tidak bisa dihapus;
-/// langkah buatan admin (key kosong) hanya berisi pertanyaan buatan admin.
-/// Persetujuan dan Tinjau selalu di akhir dan tidak disimpan di sini.
+/// Langkah formulir pendataan. Langkah bawaan (key terisi) dibuat seeder dan tidak bisa dihapus;
+/// langkah buatan admin (key kosong) bisa dihapus. Persetujuan dan Tinjau selalu di akhir dan tidak disimpan di sini.
 model FormStep {
   id        String           @id @default(uuid())
   key       String?          @unique
   name      String           @unique
-  /// Isian bawaan langkah ini disembunyikan (hanya untuk langkah opsional).
-  hidden    Boolean          @default(false)
   sortOrder Int              @default(0)
   createdAt DateTime         @default(now())
   questions SurveyQuestion[]

@@ -8,9 +8,10 @@ import { CheckField, TextField } from "@/components/forms/fields"
 import { LeafletMap } from "@/components/maps"
 import { dalamWilayah, type UmkmForm } from "@/lib/validation/umkm"
 
-export function LocationStep() {
+/** Blok titik peta: GPS, peta, dan koordinat selalu bersama supaya titik tidak terpisah dari petanya. */
+export function TitikPeta({ label, hint }: { label: string; hint?: string }) {
   const { watch, setValue } = useFormContext<UmkmForm>()
-  const [lat, lng, rumahan] = watch(["latitude", "longitude", "isHomeBased"])
+  const [lat, lng] = watch(["latitude", "longitude"])
   const [gps, setGps] = useState<{ sibuk?: boolean; pesan?: string }>({})
   const ada = typeof lat === "number" && typeof lng === "number" && !Number.isNaN(lat) && !Number.isNaN(lng)
 
@@ -33,45 +34,57 @@ export function LocationStep() {
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <div className="flex flex-col gap-3 sm:col-span-2">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-semibold">{label}</p>
         <Button type="button" size="xl" variant={ada ? "outline" : "default"} onClick={ambil} disabled={gps.sibuk} className="sm:self-start">
           {gps.sibuk ? <Loader2 className="animate-spin" /> : <LocateFixed />}Ambil lokasi saya
         </Button>
         {gps.pesan && <p className="text-sm text-muted-foreground" role="status">{gps.pesan}</p>}
         <LeafletMap picked={ada ? { lat, lng } : null} onPick={pasang} className="rounded-xl border h-64 sm:h-80" />
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">Ketuk peta untuk menaruh pin, lalu geser bila perlu.</p>
+          <p className="text-sm text-muted-foreground">{hint}</p>
           {ada && <Button type="button" size="lg" variant="ghost" className="-mr-4" onClick={() => pasang(null, null)}><X />Hapus titik</Button>}
         </div>
         {ada && !dalamWilayah(lat, lng) && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Titik ini tampaknya di luar sekitar Medokan Semampir. Periksa lagi sebelum melanjutkan.</p>
         )}
+        <details className="rounded-lg border bg-card">
+          <summary className="flex min-h-13 cursor-pointer items-center px-4 font-semibold">Koordinat dan kelurahan</summary>
+          <div className="grid gap-5 border-t p-4 sm:grid-cols-2">
+            <TextField name="latitude" label="Latitude" number="decimal" />
+            <TextField name="longitude" label="Longitude" number="decimal" />
+            <TextField name="kelurahan" label="Kelurahan" />
+            <TextField name="kecamatan" label="Kecamatan" />
+            <TextField name="city" label="Kota" />
+          </div>
+        </details>
       </div>
-      <TextField name="address" label="Alamat lokasi berjualan atau melayani pelanggan" hint="Bukan otomatis alamat rumah pemilik" className="sm:col-span-2" />
-      <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+  )
+}
+
+export function RtRw({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <div className="grid grid-cols-2 gap-3">
         <TextField name="rt" label="RT" inputMode="numeric" placeholder="02" />
         <TextField name="rw" label="RW" inputMode="numeric" placeholder="03" />
       </div>
-      <TextField name="landmark" label="Patokan lokasi" placeholder="Contoh: sebelah balai RW" className="sm:col-span-2" />
-      <div className="sm:col-span-2">
-        <CheckField name="isHomeBased" label="Usaha rumahan (lokasi usaha sama dengan rumah pemilik)" />
-        {rumahan && (
-          <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            Tanyakan apakah pemilik bersedia alamat dan titik rumahnya tampil. Bila tidak, jangan centang persetujuan lokasi di langkah Persetujuan. Datanya tetap tersimpan internal, dan publik hanya melihat RW.
-          </p>
-        )}
-      </div>
-      <details className="rounded-lg border bg-card sm:col-span-2">
-        <summary className="flex min-h-13 cursor-pointer items-center px-4 font-semibold">Koordinat dan kelurahan</summary>
-        <div className="grid gap-5 border-t p-4 sm:grid-cols-2">
-          <TextField name="latitude" label="Latitude" number="decimal" />
-          <TextField name="longitude" label="Longitude" number="decimal" />
-          <TextField name="kelurahan" label="Kelurahan" />
-          <TextField name="kecamatan" label="Kecamatan" />
-          <TextField name="city" label="Kota" />
-        </div>
-      </details>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </fieldset>
+  )
+}
+
+export function UsahaRumahan({ label, hint }: { label: string; hint?: string }) {
+  const rumahan = useFormContext<UmkmForm>().watch("isHomeBased")
+  return (
+    <div>
+      <CheckField name="isHomeBased" label={label} hint={hint} />
+      {rumahan && (
+        <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Tanyakan apakah pemilik bersedia alamat dan titik rumahnya tampil. Bila tidak, jangan centang persetujuan lokasi di langkah Persetujuan. Datanya tetap tersimpan internal, dan publik hanya melihat RW.
+        </p>
+      )}
     </div>
   )
 }

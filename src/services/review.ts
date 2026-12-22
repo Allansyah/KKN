@@ -6,6 +6,7 @@ import { UserError } from "@/lib/errors"
 import { can, canEditUmkm, type Actor } from "@/lib/permissions"
 import { getSettings } from "@/lib/settings"
 import { submitIssues } from "@/lib/validation/umkm"
+import { pertanyaanAktif } from "@/services/survei"
 import { toForm, umkmInclude } from "@/services/umkm"
 
 const BERUBAH = "Status data sudah berubah. Muat ulang halaman."
@@ -49,7 +50,7 @@ export async function submitUmkm(user: Actor, id: string) {
   const u = await prisma.umkm.findFirst({ where: { id, deletedAt: null }, include: umkmInclude })
   if (!u || !canEditUmkm(user, u)) throw new UserError("Data ini tidak dapat Anda kirim.")
   if (u.verificationStatus !== "DRAFT" && u.verificationStatus !== "REVISION") throw new UserError(BERUBAH)
-  const questions = await prisma.surveyQuestion.findMany({ where: { isActive: true } })
+  const questions = await pertanyaanAktif()
   const kurang = submitIssues(toForm(u), questions)
   if (kurang.length) throw new UserError(`Belum lengkap: ${kurang.map((k) => k.message).join("; ")}.`)
   await transition(user, id, { ...status(u), revision: u.revision }, { verificationStatus: "PENDING" }, null, { submittedAt: new Date() })
