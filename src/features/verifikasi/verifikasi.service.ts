@@ -53,7 +53,9 @@ export async function submitUmkm(user: Actor, id: string) {
   const questions = await pertanyaanAktif()
   const kurang = submitIssues(toForm(u), questions)
   if (kurang.length) throw new UserError(`Belum lengkap: ${kurang.map((k) => k.message).join("; ")}.`)
-  await transition(user, id, { ...status(u), revision: u.revision }, { verificationStatus: "PENDING" }, null, { submittedAt: new Date() })
+  const submittedAt = new Date()
+  await transition(user, id, { ...status(u), revision: u.revision }, { verificationStatus: "PENDING" }, null, { submittedAt })
+  return { submittedAt }
 }
 
 export const reviewSchema = z.object({

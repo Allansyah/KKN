@@ -1,0 +1,84 @@
+.survey-skin {
+  --survey-surface: #faf9fe;
+  --survey-panel: #f4f3f8;
+  --survey-border: #c4c6d1;
+  --survey-muted: #43474f;
+  --survey-navy: #002555;
+  --survey-action: #296199;
+  --survey-blue-soft: #8dbffd;
+  --survey-red: #ba1a1a;
+  --survey-red-soft: #ffdad6;
+  --survey-red-deep: #93000a;
+  --survey-green: #15803d;
+  --survey-green-soft: #dcfce7;
+  --survey-green-deep: #14532d;
+  --survey-amber-soft: #fef3c7;
+  --survey-amber-deep: #78350f;
+  background: var(--survey-surface);
+  color: #1a1b1f;
+  font-family: var(--font-survey-body), var(--font-jakarta), sans-serif;
+}
+
+.survey-skin h1,
+.survey-skin h2,
+.survey-heading {
+  font-family: var(--font-survey-heading), var(--font-survey-body), sans-serif;
+}
+
+.survey-header {
+  background: linear-gradient(#1b3b6f, #003f8f);
+  color: #fff;
+}
+
+.survey-skin .survey-outline {
+  border-color: var(--survey-border);
+  background-color: #fff;
+  color: #1a1b1f;
+}
+
+.survey-skin .survey-outline:hover:not(:disabled) {
+  background-color: var(--survey-panel);
+}
+
+.survey-skin .survey-step-trigger {
+  border-color: #ffffff33;
+  background-color: #002555cc;
+  color: #fff;
+}
+
+.survey-skin .survey-step-trigger:hover {
+  background-color: var(--survey-navy);
+}
+
+.survey-skin [data-survey-fields] :is(input[data-slot="input"], textarea[data-slot="textarea"], select) {
+  border-radius: 8px;
+  background-color: var(--survey-panel);
+  box-shadow: none;
+}
+
+.survey-skin [data-survey-fields] :is(input[data-slot="input"], textarea[data-slot="textarea"], select):not([aria-invalid="true"]):not(:focus-visible) {
+  border-color: var(--survey-border);
+}
+
+.survey-skin [data-survey-fields] [data-survey-required] {
+  display: inline-block;
+  margin-inline-start: auto;
+  border-radius: 9999px;
+  padding: 2px 8px;
+  background: var(--survey-red-soft);
+  color: var(--survey-red-deep);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+
+.survey-skin [data-survey-fields] [data-survey-required-fallback] {
+  display: none;
+}
+
+.survey-skin [data-survey-fields] label:has(> [data-survey-required]) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}

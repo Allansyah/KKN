@@ -12,12 +12,14 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) return Response.json({ error: "ID tidak valid." }, { status: 400 })
   try {
-    const sudah = await prisma.umkm.count({ where: { id: id.data, enumeratorId: user.id, verificationStatus: "PENDING", deletedAt: null } })
-    if (!sudah) {
-      await submitUmkm(user, id.data)
-      revalidatePath("/", "layout")
-    }
-    return Response.json({ ok: true })
+    const sudah = await prisma.umkm.findFirst({
+      where: { id: id.data, enumeratorId: user.id, verificationStatus: "PENDING", deletedAt: null },
+      select: { submittedAt: true },
+    })
+    if (sudah) return Response.json({ ok: true, submittedAt: sudah.submittedAt })
+    const { submittedAt } = await submitUmkm(user, id.data)
+    revalidatePath("/", "layout")
+    return Response.json({ ok: true, submittedAt })
   } catch (e) {
     if (e instanceof UserError) return Response.json({ error: e.message }, { status: 403 })
     console.error(e)

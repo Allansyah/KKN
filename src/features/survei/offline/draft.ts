@@ -82,7 +82,11 @@ export function putUmkm(id: string, values: UmkmForm, baseRevision: number | nul
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values, baseRevision, clientKey }),
   }, 20_000)
 }
-export const submitUmkm = (id: string) => minta(`/api/admin/umkm/${id}/kirim`, { method: "POST" }, 20_000)
+export async function submitUmkm(id: string): Promise<{ ok: true; submittedAt?: string | null }> {
+  const hasil = await minta(`/api/admin/umkm/${id}/kirim`, { method: "POST" }, 20_000)
+  if (hasil?.ok !== true) throw new KirimGagal({ status: "error", message: "Konfirmasi pengiriman dari server belum diterima." })
+  return hasil
+}
 
 /** Satu isian hanya boleh ditangani satu halaman: formulir yang terbuka memegang kuncinya. */
 export const draftLock = (id: string) => `umkm-draft:${id}`

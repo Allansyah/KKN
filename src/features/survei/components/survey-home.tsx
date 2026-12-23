@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ChevronDown, ChevronRight, CloudOff, CloudUpload, LayoutDashboard, Loader2, PackagePlus, Plus, RefreshCw, Trash2 } from "lucide-react"
+import { ChevronDown, ChevronRight, CircleCheck, Clock, CloudOff, CloudUpload, LayoutDashboard, Loader2, Plus, RefreshCw, SquarePen, Trash2, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { ProductDialog } from "@/features/produk/components/product-dialog"
 import { PasangAplikasi } from "@/features/survei/components/pwa"
@@ -107,30 +107,30 @@ export function SurveyHome() {
   const offline = jaringan === "offline"
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f7f6fa] text-[#191b20] [--survey-border:#c0c2d1] [--survey-muted:#414550] [--survey-navy:#092c5d] [--survey-panel:#f2f1f6]">
-      <header className="bg-[#1b396a] pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-4 text-white">
+    <div className="flex flex-1 flex-col">
+      <header className="survey-header pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-4">
         <div className="mx-auto max-w-3xl px-4">
           <div className="flex items-start justify-between gap-2">
-            <h1 className="text-2xl leading-8 font-semibold tracking-tight">Survei UMKM</h1>
+            <h1 className="text-[1.625rem] leading-8 font-bold">Survei UMKM</h1>
             <a href="/admin/dashboard" className="-my-2 inline-flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-white">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#062752] px-3.5 py-1 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-(--survey-navy) px-4 py-1 text-xs font-medium">
                 <LayoutDashboard className="size-3.5" aria-hidden />Dashboard
               </span>
             </a>
           </div>
           <p className="mt-1 text-xs leading-4 text-[#d6e0f2]">{keluar ? "Sesi petugas berakhir" : [bekal.user.name, bekal.user.roleLabel].filter(Boolean).join(" · ")}</p>
-          <div className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#062752] px-4">
+          <div className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-(--survey-navy) px-4">
             <p role="status" className="flex items-center gap-2 text-xs leading-4">
               {offline ? <CloudOff className="size-4 shrink-0 text-[#a5cfff]" aria-hidden /> : <CloudUpload className="size-4 shrink-0 text-[#a5cfff]" aria-hidden />}
               {keluar ? "Masuk lagi untuk mengirim." : offline ? tertunda.length ? `Offline · ${tertunda.length} isian belum terkirim` : "Offline · Tetap bisa mendata" : tertunda.length ? `${tertunda.length} isian belum terkirim` : "Semua isian sudah di server"}
             </p>
             {keluar ? (
               <a href="/login?ke=/survei" className="flex min-h-11 shrink-0 items-center rounded-lg focus-visible:outline-white">
-                <span className="rounded-lg bg-[#2a5c90] px-2.5 py-1 text-xs font-semibold">Masuk</span>
+                <span className="rounded-lg bg-(--survey-action) px-2.5 py-1 text-xs font-semibold">Masuk</span>
               </a>
             ) : (
               <button type="button" onClick={segarkan} disabled={sibuk} className="flex min-h-11 shrink-0 cursor-pointer items-center rounded-lg focus-visible:outline-white disabled:opacity-70">
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#2a5c90] px-2.5 py-1 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-(--survey-action) px-2.5 py-1 text-xs font-semibold">
                   <RefreshCw className={cn("size-3.5", sibuk && "animate-spin")} aria-hidden />
                   {offline ? "Coba lagi" : tertunda.length ? "Kirim" : "Segarkan"}
                 </span>
@@ -142,9 +142,9 @@ export function SurveyHome() {
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
         <dl aria-label="Ringkasan survei" className="grid grid-cols-3 gap-2">
-          <Ringkasan nama="Tertunda" jumlah={tertunda.length} warna="text-[#265f99]" />
-          <Ringkasan nama="Revisi" jumlah={keluar ? null : revisi.length} warna="text-[#b91c1c]" />
-          <Ringkasan nama="Terkirim" jumlah={keluar ? null : selesai.length} />
+          <Ringkasan nama="Tertunda" jumlah={tertunda.length} ikon={Clock} warna="border-[#296199]/20 bg-[#8dbffd]/25 text-[#084d85]" warnaIkon="text-(--survey-action)" />
+          <Ringkasan nama="Revisi" jumlah={keluar ? null : revisi.length} ikon={SquarePen} warna="border-[#ba1a1a]/20 bg-[#ffdad6]/45 text-(--survey-red-deep)" warnaIkon="text-(--survey-red)" />
+          <Ringkasan nama="Terkirim" jumlah={keluar ? null : selesai.length} ikon={CircleCheck} warna="border-[#15803d]/20 bg-[#dcfce7]/60 text-(--survey-green-deep)" warnaIkon="text-(--survey-green)" />
         </dl>
 
         {tertunda.length > 0 && (
@@ -189,20 +189,21 @@ export function SurveyHome() {
         )}
         {selesai.length > 0 && (
           <details open className="group rounded-xl border border-(--survey-border) bg-white">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-(--survey-panel) px-4 text-sm font-semibold text-(--survey-navy) group-open:rounded-b-none [&::-webkit-details-marker]:hidden">
-              Sudah dikirim ({selesai.length})<ChevronDown className="size-4 shrink-0 -rotate-90 text-(--survey-muted) group-open:rotate-0" aria-hidden />
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 text-base font-semibold text-(--survey-navy) [&::-webkit-details-marker]:hidden">
+              <span className="flex min-w-0 items-center gap-2"><CircleCheck className="size-[1.125rem] shrink-0 text-(--survey-green)" aria-hidden /><span className="survey-heading">Sudah dikirim</span><span className="rounded-full bg-[#eeedf2] px-2 py-0.5 text-xs font-medium text-(--survey-muted) tabular-nums">{selesai.length}</span></span>
+              <ChevronDown className="size-5 shrink-0 text-(--survey-muted) transition-transform group-open:rotate-180" aria-hidden />
             </summary>
             <ul>
               {selesai.map((t) => (
                 <li key={t.id} className="flex min-h-16 items-center justify-between gap-3 border-t border-(--survey-border) px-4 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold break-words">{t.name}</p>
-                    <p className="mt-1 text-xs leading-4 text-(--survey-muted)">{VERIFICATION_LABEL[t.status]}</p>
+                    <p className="text-base font-semibold break-words">{t.name}</p>
+                    <p className={cn("mt-1 inline-block rounded-full px-2 py-0.5 text-xs leading-4", warnaTerkirim[t.status])}>{VERIFICATION_LABEL[t.status]}</p>
                   </div>
                   {/* Produk yang terlupa: perlu internet karena data ini sudah di server. */}
                   {t.status !== "REJECTED" && jaringan === "online" && (
                     <ProductDialog umkm={[{ id: t.id, name: t.name }]} review={!!t.tayang}>
-                      <Button variant="outline" size="lg" className="shrink-0 border-(--survey-border) bg-white px-2.5 text-xs" aria-label={`Tambah produk ${t.name}`}><PackagePlus />Produk</Button>
+                      <Button variant="ghost" size="lg" className="shrink-0 rounded-full p-0 hover:bg-transparent" aria-label={`Tambah produk ${t.name}`}><span className="inline-flex items-center gap-1.5 rounded-full border border-[#296199]/20 bg-[#8dbffd]/35 px-3 py-1.5 text-xs text-[#084d85] hover:bg-[#8dbffd]/55"><Plus aria-hidden />Produk</span></Button>
                     </ProductDialog>
                   )}
                 </li>
@@ -218,7 +219,7 @@ export function SurveyHome() {
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-(--survey-border) bg-white pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
         <div className="mx-auto max-w-3xl px-4">
-          <Button asChild size="lg" className="flex h-12 w-full rounded-lg bg-[#285e93] hover:bg-[#204d79]">
+          <Button asChild size="lg" className="flex h-12 w-full rounded-lg bg-(--survey-action) hover:bg-(--survey-navy)">
             <a href="/survei/isi"><Plus aria-hidden />Data UMKM Baru</a>
           </Button>
         </div>
@@ -231,16 +232,24 @@ const kartu = "relative rounded-xl border border-(--survey-border) bg-white"
 const gabung = (...bagian: string[]) => bagian.filter(Boolean).join(" · ")
 const wilayahSurvei = (rw?: string | null, rt?: string | null) => [rw && `RW ${rw}`, rt && `RT ${rt}`].filter(Boolean).join(", ")
 const lencanaSurvei = {
-  siap: { teks: "Siap kirim", warna: "bg-[#acd2fc] text-[#093763]" },
-  lokal: { teks: "Draft HP", warna: "bg-[#ebebf1] text-(--survey-muted)" },
-  revisi: { teks: "Revisi", warna: "bg-[#fcdad7] text-[#9f1815]" },
+  siap: { teks: "Siap kirim", warna: "bg-(--survey-blue-soft) text-[#084d85]" },
+  lokal: { teks: "Draft HP", warna: "bg-[#eeedf2] text-(--survey-muted)" },
+  revisi: { teks: "Revisi", warna: "bg-(--survey-red-soft) text-(--survey-red-deep)" },
+}
+const warnaTerkirim: Partial<Record<Tugas["status"], string>> = {
+  VERIFIED: "bg-(--survey-green-soft) text-(--survey-green-deep)",
+  PENDING: "bg-(--survey-amber-soft) text-(--survey-amber-deep)",
+  REJECTED: "bg-(--survey-red-soft) text-(--survey-red-deep)",
 }
 
-function Ringkasan({ nama, jumlah, warna = "text-(--survey-navy)" }: { nama: string; jumlah: number | null; warna?: string }) {
+function Ringkasan({ nama, jumlah, ikon: Ikon, warna, warnaIkon }: { nama: string; jumlah: number | null; ikon: LucideIcon; warna: string; warnaIkon: string }) {
   return (
-    <div className="flex min-h-16 flex-col-reverse items-center justify-center gap-1 rounded-xl border border-(--survey-border) bg-(--survey-panel) px-1 py-2 text-center">
-      <dt className="text-xs font-semibold text-(--survey-muted)">{nama}</dt>
-      <dd className={cn("text-xl leading-6 font-semibold tabular-nums", warna)}>{jumlah ?? "—"}</dd>
+    <div className={cn("flex min-h-16 flex-col-reverse gap-1 rounded-xl border p-2", warna)}>
+      <dt className="text-xs leading-4 font-medium">{nama}</dt>
+      <dd className="flex items-center justify-between gap-1">
+        <span className="survey-heading text-[1.375rem] leading-7 font-semibold tabular-nums">{jumlah ?? "—"}</span>
+        <Ikon className={cn("size-[1.125rem] shrink-0", warnaIkon)} aria-hidden />
+      </dd>
     </div>
   )
 }
@@ -249,7 +258,7 @@ function Kelompok({ judul, jumlah, perhatian, children }: { judul: string; jumla
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h2 className="text-[0.9375rem] leading-5 font-semibold text-(--survey-navy)">{judul}</h2>
+        <h2 className="text-base leading-[1.375rem] font-semibold text-(--survey-navy)">{judul}</h2>
         <span className={cn("shrink-0 text-xs tabular-nums", perhatian ? "font-semibold text-[#b91c1c]" : "text-(--survey-muted)")}>{jumlah} item</span>
       </div>
       <ul className="grid gap-2">{children}</ul>
@@ -263,8 +272,8 @@ function Baris({ id, nama, ket, lencana, denganHapus }: { id: string; nama: stri
     <a href={`/survei/isi?id=${encodeURIComponent(id)}`} className="flex min-h-[4.75rem] items-center gap-2 rounded-xl px-4 py-3 hover:bg-[#fafafd]">
       <div className={cn("min-w-0 flex-1", denganHapus && "pr-10")}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="max-w-full text-[0.9375rem] leading-5 font-semibold break-words">{nama}</span>
-          {status && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] leading-3 font-semibold", status.warna)}>{status.teks}</span>}
+          <span className="max-w-full text-base leading-[1.375rem] font-semibold break-words">{nama}</span>
+          {status && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs leading-[0.875rem] font-medium", status.warna)}>{status.teks}</span>}
         </div>
         <p className="mt-1 line-clamp-2 text-xs leading-4 break-words text-(--survey-muted)">{ket}</p>
       </div>

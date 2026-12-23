@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, ListChecks, Loader2, Save, Send, Smartphone } from "lucide-react"
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, Loader2, Save, Send, Smartphone } from "lucide-react"
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { CheckField } from "@/components/form/fields"
 import { PhotoQueue } from "@/features/survei/components/image-upload"
 import { ReviewStep } from "@/features/survei/components/review-step"
+import { SubmissionStatus, type SubmissionResult } from "@/features/survei/components/submission-status"
 import { PertanyaanAdmin } from "@/features/survei/components/survey-questions"
 import { IsianSistemField, type Skala } from "@/features/survei/components/system-field"
 import { useDraftSync } from "@/features/survei/use-draft-sync"
@@ -46,6 +47,7 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
   const step = Math.min(langkahDipilih, langkah.length - 1)
   const [daftar, setDaftar] = useState(false)
   const [mengirim, setMengirim] = useState(false)
+  const [hasil, setHasil] = useState<SubmissionResult | null>(null)
   const judul = useRef<HTMLHeadingElement>(null)
   const pertama = useRef(true)
   const kunciLangkah = `umkm-langkah:${id}`
@@ -68,45 +70,67 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
     if (st === "saved") toast.success("Data tersimpan di server.")
     else if (st === "invalid") void form.trigger()
   }
+  function hapusLangkahTerakhir() {
+    try { sessionStorage.removeItem(kunciLangkah) } catch { /* Status kiriman tidak bergantung pada sessionStorage. */ }
+  }
   async function kirim() {
+    const nilai = form.getValues()
+    const name = nilai.businessName.trim() || "Data UMKM"
+    if (survei) {
+      const kurang = submitIssues(nilai, questions)
+      if (kurang.length) { toast.error(`Belum lengkap: ${kurang[0].message}.`); return }
+    }
     setMengirim(true)
+    let savedOnServer = false
     try {
       const st = await sync.save()
-      if (st === "offline" && survei) {
-        const kurang = submitIssues(form.getValues(), questions)
-        if (kurang.length) { toast.error(`Belum lengkap: ${kurang[0].message}.`); return }
-        sync.queueSubmit()
-        sessionStorage.removeItem(kunciLangkah)
-        location.assign(selesai)
-        return
-      }
       if (st !== "saved") {
-        toast.error("Data belum tersimpan di server, jadi belum bisa dikirim. Lihat status penyimpanan.")
+        const message = st === "offline" ? "Koneksi ke server terputus saat menyimpan isian untuk dikirim."
+          : "Isian belum siap dikirim. Kembali ke halaman tinjau untuk melihat status dan memperbaiki isian."
+        if (survei) setHasil({ status: "failed", name, message, offline: st === "offline", storage: sync.preserveDraft() ? "device" : "open" })
+        else toast.error("Data belum tersimpan di server, jadi belum bisa dikirim. Lihat status penyimpanan.")
         return
       }
-      await submitUmkm(id)
-      sessionStorage.removeItem(kunciLangkah)
-      toast.success("Data dikirim untuk verifikasi.")
-      location.assign(selesai)
+      savedOnServer = true
+      const { submittedAt } = await submitUmkm(id)
+      hapusLangkahTerakhir()
+      if (survei) setHasil({ status: "sent", name, submittedAt })
+      else {
+        toast.success("Data dikirim untuk verifikasi.")
+        location.assign(selesai)
+      }
     } catch (e) {
       const putus = e instanceof KirimGagal && e.hasil.status === "offline"
-      toast.error(putus ? "Koneksi terputus. Data sudah tersimpan, tetapi belum dikirim untuk verifikasi." : (e as Error).message)
+      const message = putus ? "Koneksi ke server terputus sebelum konfirmasi pengiriman diterima."
+        : e instanceof Error ? e.message : "Server gagal mengirim data untuk verifikasi."
+      if (survei) setHasil({ status: "failed", name, message, offline: putus, storage: savedOnServer ? "server" : sync.preserveDraft() ? "device" : "open" })
+      else toast.error(message)
     } finally {
       setMengirim(false)
     }
   }
+  function simpanTertunda() {
+    if (!sync.queueSubmit()) return false
+    hapusLangkahTerakhir()
+    location.assign(selesai)
+    return true
+  }
   function buka(n: number) { setStep(n); setDaftar(false) }
+  function kembaliTinjau() {
+    setHasil(null)
+    requestAnimationFrame(() => judul.current?.focus({ preventScroll: true }))
+  }
 
   /** Isi satu langkah. Dipakai per langkah (HP) maupun semuanya sekaligus (desktop). */
   const isi = (l: Langkah, goTo: (step: string) => void = (k) => setStep(langkahUntuk(langkah, k))) => (
     <div className="flex flex-col gap-6">
       {l.questions.length > 0 && (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div data-survey-fields={survei ? "" : undefined} className={cn("grid gap-5", !survei && "sm:grid-cols-2")}>
           {l.questions.map((q) => {
             const label = q.required ? `${q.label} (wajib)` : q.label
             const penuh = !q.systemKey || SISTEM.get(q.systemKey)?.penuh
             return (
-              <div key={q.id} className={cn("min-w-0", penuh && "sm:col-span-2")}>
+              <div key={q.id} className={cn("min-w-0", !survei && penuh && "sm:col-span-2")}>
                 {q.systemKey
                   ? <IsianSistemField k={q.systemKey} label={label} hint={q.hint ?? undefined} categories={categories} scales={scales} />
                   : <PertanyaanAdmin q={q} />}
@@ -123,7 +147,7 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
           <p className="text-sm text-muted-foreground">Tanggal dan nama petugas dicatat otomatis. Versi pernyataan {CONSENT_VERSION}.</p>
         </div>
       )}
-      {l.akhir === "TINJAU" && <ReviewStep categories={categories} scales={scales} questions={questions} goTo={goTo} />}
+      {l.akhir === "TINJAU" && <ReviewStep categories={categories} scales={scales} questions={questions} goTo={goTo} survei={survei} />}
     </div>
   )
 
@@ -168,60 +192,65 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
       </PhotoQueue>
     </FormProvider>
   )
+  if (survei && hasil) return (
+    <SubmissionStatus result={hasil} id={id} listHref={selesai} pending={mengirim}
+      canQueue={hasil.status === "failed" && hasil.offline && sync.status !== "saving"}
+      onBack={kembaliTinjau} onRetry={kirim} onQueue={simpanTertunda} />
+  )
+
   return (
     <FormProvider {...form}>
       <PhotoQueue value={true}>
-      <form onSubmit={(e) => e.preventDefault()} className={cn("mx-auto flex max-w-3xl flex-col pb-28", survei && "px-4")} noValidate>
-        <div className={cn("sticky z-20 -mx-4 bg-card px-4 pt-2 pb-3 shadow-[0_1px_0_var(--border)] sm:mx-0 sm:rounded-b-xl", survei ? "top-0 pt-[max(0.5rem,env(safe-area-inset-top))]" : "top-14 lg:top-0")}>
-          <div className="flex items-center gap-2">
-            {survei && <Button asChild variant="ghost" size="icon-lg" className="-ml-2 size-12"><a href={selesai} aria-label="Kembali ke daftar survei"><ArrowLeft className="size-5" /></a></Button>}
-            <div className="min-w-0 flex-1">
-              {survei && <JudulUsaha />}
-              <SyncLine sync={sync} />
-            </div>
-            <Sheet open={daftar} onOpenChange={setDaftar}>
-              <SheetTrigger asChild><Button type="button" variant="outline" className="h-12 px-3 tabular-nums lg:hidden" aria-label={`Langkah ${step + 1} dari ${langkah.length}. Buka daftar langkah`}>{step + 1}/{langkah.length}<ListChecks /></Button></SheetTrigger>
+      <form onSubmit={(e) => e.preventDefault()} className="flex min-h-dvh flex-col pb-[calc(6rem+env(safe-area-inset-bottom,0px))]" noValidate>
+        <header className="survey-header sticky top-0 z-20 px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-2">
+          <div className="mx-auto max-w-md">
+            <div className="flex items-center gap-2">
+              <Button asChild variant="ghost" size="icon-lg" className="size-11 text-white hover:bg-white/10 hover:text-white">
+                <a href={selesai} aria-label="Kembali ke daftar survei"><ArrowLeft aria-hidden /></a>
+              </Button>
+              <div className="min-w-0 flex-1">
+                <JudulUsaha survei />
+                <SyncLine sync={sync} survei />
+              </div>
+              <Sheet open={daftar} onOpenChange={setDaftar}>
+                <SheetTrigger asChild>
+                  <Button type="button" variant="outline" className="survey-step-trigger h-11 shrink-0 rounded-full px-3 text-xs tabular-nums"
+                    aria-label={`Langkah ${step + 1} dari ${langkah.length}. Buka daftar langkah`}>
+                    <svg viewBox="0 0 24 24" className="size-5 -rotate-90" fill="none" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" className="text-white/25" />
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="100" strokeDasharray={`${(step + 1) * 100 / langkah.length} 100`} className="text-(--survey-blue-soft)" />
+                    </svg>
+                    {step + 1}/{langkah.length}
+                  </Button>
+                </SheetTrigger>
               <SheetContent side="bottom" className="max-h-[85dvh] gap-2 overflow-y-auto rounded-t-2xl px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]" aria-describedby={undefined}>
                 <SheetTitle>Pilih langkah</SheetTitle>
                 <StepList langkah={langkah} step={step} onPick={buka} questions={questions} />
               </SheetContent>
-            </Sheet>
+              </Sheet>
+            </div>
+            <div className="mt-2 flex gap-1" aria-hidden>
+              {langkah.map((l, i) => <span key={l.id} className={cn("h-1 min-w-0 flex-1 rounded-full", i <= step ? "bg-(--survey-blue-soft)" : "bg-white/20")} />)}
+            </div>
           </div>
-          <div className="mt-3 flex gap-1 lg:hidden" aria-hidden>
-            {langkah.map((l, i) => <span key={l.id} className={cn("h-1 flex-1 rounded-full", i <= step ? "bg-biru" : "bg-border")} />)}
-          </div>
-          <nav aria-label="Langkah formulir" className="mt-2 hidden gap-1 lg:flex">
-            {langkah.map((l, i) => (
-              <button
-                key={l.id} type="button" onClick={() => buka(i)} aria-current={i === step ? "step" : undefined}
-                className={cn("min-h-11 flex-1 border-t-4 px-1 text-xs whitespace-nowrap focus-visible:ring-[3px] focus-visible:ring-ring",
-                  i === step ? "border-biru font-semibold text-biru" : i < step ? "border-cyan" : "border-border text-muted-foreground")}
-              >{l.name}</button>
-            ))}
-          </nav>
-          {sync.status !== "offline" && <SyncDetail sync={sync} id={id} survei={survei} />}
-        </div>
-        {sync.status === "offline" && <SyncDetail sync={sync} id={id} survei={survei} />}
+        </header>
 
-        {revisionNote && (
-          <div className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-950"><strong>Catatan revisi:</strong> <span className="whitespace-pre-line">{revisionNote}</span></div>
-        )}
-
-        <section className="pt-6 sm:mt-5 sm:rounded-xl sm:border sm:bg-card sm:p-6">
-          <div className="mb-5 flex items-baseline justify-between gap-4">
-            <h2 ref={judul} tabIndex={-1} className="scroll-mt-40 text-2xl font-extrabold text-navy outline-none">{langkah[step].name}</h2>
-            {petugas && <span className="text-sm text-muted-foreground max-sm:hidden">Petugas: {petugas}</span>}
-          </div>
-          {isi(langkah[step])}
+        <section className="mx-auto w-full max-w-[30rem] space-y-4 px-4 pt-6">
+          <SyncDetail sync={sync} id={id} survei={survei} />
+          {revisionNote && (
+            <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-950"><strong>Catatan revisi:</strong> <span className="whitespace-pre-line">{revisionNote}</span></div>
+          )}
+          <h2 ref={judul} tabIndex={-1} className="scroll-mt-32 text-[1.375rem] leading-7 font-semibold text-(--survey-navy) outline-none">{akhir ? "Tinjau & Kirim" : langkah[step].name}</h2>
+          <div className={cn(!akhir && "rounded-xl border border-(--survey-border) bg-white p-4")}>{isi(langkah[step])}</div>
         </section>
 
-        <div className={cn("fixed inset-x-0 bottom-0 z-20 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", !survei && "lg:left-64")}>
-          <div className="mx-auto flex max-w-3xl items-center gap-2">
-            <Button type="button" size="xl" variant="outline" disabled={step === 0} onClick={() => setStep(step - 1)} aria-label="Langkah sebelumnya" className="max-sm:w-13 max-sm:px-0"><ArrowLeft /><span className="max-sm:hidden">Sebelumnya</span></Button>
-            <Button type="button" size="xl" variant="outline" className="max-sm:w-13 max-sm:px-0 sm:ml-auto" aria-label={bisaKirim ? "Simpan draft" : "Simpan"} disabled={sync.status === "saving" || sync.status === "conflict"} onClick={simpan}><Save /><span className="max-sm:hidden">{bisaKirim ? "Simpan draft" : "Simpan"}</span></Button>
-            {!akhir ? <Button type="button" size="xl" className="max-sm:flex-1" onClick={() => setStep(step + 1)}>Lanjut<ArrowRight /></Button>
-              : bisaKirim ? <Button type="button" size="xl" className="max-sm:flex-1" disabled={mengirim} onClick={kirim}>{mengirim ? <Loader2 className="animate-spin" /> : <Send />}Kirim verifikasi</Button>
-              : <Button asChild size="xl" className="max-sm:flex-1"><Link href={selesai}>Selesai</Link></Button>}
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-(--survey-border) bg-white px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+          <div className="mx-auto flex max-w-md items-center gap-2">
+            <Button type="button" size="icon-lg" variant="outline" disabled={step === 0 || mengirim} onClick={() => setStep(step - 1)} aria-label="Langkah sebelumnya" className="survey-outline size-12"><ArrowLeft aria-hidden /></Button>
+            <Button type="button" size="lg" variant="outline" className="survey-outline h-12 px-3.5" aria-label={bisaKirim ? "Simpan draft" : "Simpan"} disabled={mengirim || sync.status === "saving" || sync.status === "conflict"} onClick={simpan}><Save aria-hidden />Simpan</Button>
+            {!akhir ? <Button type="button" size="lg" className="h-12 flex-1 bg-(--survey-action) px-2 hover:bg-(--survey-navy)" onClick={() => setStep(step + 1)}>Lanjut<ArrowRight aria-hidden /></Button>
+              : bisaKirim ? <Button type="button" size="lg" className="h-12 min-w-0 flex-1 bg-(--survey-action) px-2 hover:bg-(--survey-navy)" disabled={mengirim} onClick={kirim}>Kirim Verifikasi{mengirim ? <Loader2 className="animate-spin" aria-hidden /> : <Send className="max-[360px]:hidden" aria-hidden />}</Button>
+              : <Button asChild size="lg" className="h-12 flex-1 bg-(--survey-action) hover:bg-(--survey-navy)"><Link href={selesai}>Selesai</Link></Button>}
           </div>
         </div>
       </form>
@@ -230,9 +259,9 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
   )
 }
 
-function JudulUsaha() {
+function JudulUsaha({ survei = false }: { survei?: boolean }) {
   const nama = useWatch<Values>({ name: "businessName" }) as string
-  return <h1 className="truncate text-base leading-tight font-extrabold text-navy">{nama || "Data UMKM baru"}</h1>
+  return <h1 className={cn("truncate", survei ? "text-lg leading-6 font-semibold" : "text-base leading-tight font-extrabold text-navy")}>{nama || "Data UMKM baru"}</h1>
 }
 
 /** Daftar isi tampilan desktop: menandai bagian yang sedang dibaca dan isian wajib yang kurang. */
@@ -294,10 +323,10 @@ function StepList({ langkah, step, onPick, questions }: { langkah: Langkah[]; st
 type Sync = ReturnType<typeof useDraftSync>
 
 /** Status satu baris, selalu terlihat. Rinciannya hanya muncul bila perlu tindakan. */
-function SyncLine({ sync: { status, savedAt }, lokal = "Tersimpan di HP" }: { sync: Sync; lokal?: string }) {
+function SyncLine({ sync: { status, savedAt, localOk }, lokal = "Tersimpan di HP", survei = false }: { sync: Sync; lokal?: string; survei?: boolean }) {
   const [Ikon, teks, warna] = ({
     idle: [Check, "Belum ada perubahan", "text-muted-foreground"],
-    dirty: [Smartphone, lokal, "text-muted-foreground"],
+    dirty: [Smartphone, localOk ? lokal : "Isian belum tersimpan di HP", "text-muted-foreground"],
     saving: [Loader2, "Menyimpan ke server...", "text-muted-foreground"],
     saved: [Check, `Tersimpan di server ${savedAt?.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`, "text-emerald-800"],
     offline: [CloudOff, "Offline, BELUM terkirim", "text-amber-900"],
@@ -306,7 +335,7 @@ function SyncLine({ sync: { status, savedAt }, lokal = "Tersimpan di HP" }: { sy
     error: [AlertTriangle, "Belum tersimpan di server", "text-destructive"],
     login: [AlertTriangle, "Sesi berakhir", "text-destructive"],
   } as const)[status]
-  return <p role="status" className={cn("flex items-center gap-1.5 text-sm leading-tight", warna)}><Ikon className={cn("size-4 shrink-0", status === "saving" && "animate-spin")} aria-hidden /><span>{teks}</span></p>
+  return <p role="status" className={cn("flex items-center gap-1.5 leading-tight", survei ? "text-xs text-white/85" : `text-sm ${warna}`)}><Ikon className={cn("size-4 shrink-0", survei && "text-(--survey-blue-soft)", status === "saving" && "animate-spin")} aria-hidden /><span>{teks}</span></p>
 }
 
 function SyncDetail({ sync, id, survei }: { sync: Sync; id: string; survei: boolean }) {

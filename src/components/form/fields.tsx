@@ -13,11 +13,14 @@ type Dasar = { name: string; label: string; hint?: string; className?: string; i
 export function FieldShell({ id, label, hint, error, className, internal, children }: {
   id: string; label: string; hint?: string; error?: string; className?: string; internal?: boolean; children: React.ReactNode
 }) {
+  const wajib = label.endsWith(" (wajib)")
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-semibold">
-        {label}
+        {wajib ? label.slice(0, -" (wajib)".length) : label}
+        {wajib && <span data-survey-required-fallback=""> (wajib)</span>}
         {internal && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">internal</span>}
+        {wajib && <span className="hidden" data-survey-required="">Wajib</span>}
       </label>
       {children}
       {error ? <p id={`${id}-pesan`} className="text-sm text-destructive">{error}</p>

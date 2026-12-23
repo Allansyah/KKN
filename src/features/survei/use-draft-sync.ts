@@ -36,8 +36,10 @@ export function useDraftSync({ id, userId, revision, lastClientKey, form, autosa
     try {
       writeDraft(userId, id, { values: form.getValues(), baseRevision: base.current, clientKey: clientKey.current, at: Date.now(), submit })
       setLocalOk(true)
+      return true
     } catch {
       setLocalOk(false)
+      return false
     }
   }, [form, id, userId])
 
@@ -177,8 +179,8 @@ export function useDraftSync({ id, userId, revision, lastClientKey, form, autosa
   const queueSubmit = useCallback(() => {
     clearTimeout(timer.current)
     timer.current = undefined
-    writeLocal(true)
+    return writeLocal(true)
   }, [writeLocal])
 
-  return { status, message, savedAt, localOk, save, changed, discardLocal, queueSubmit }
+  return { status, message, savedAt, localOk, save, changed, discardLocal, queueSubmit, preserveDraft: writeLocal }
 }
