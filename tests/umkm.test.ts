@@ -2,6 +2,7 @@ import "./setup"
 import assert from "node:assert/strict"
 import { after, before, beforeEach, test } from "node:test"
 import sharp from "sharp"
+import { ConflictError } from "../src/lib/errors"
 import { DEFAULT_ADMIN_KKN, can, canAddProduct, canEditUmkm, needsProductReview, type Actor } from "../src/lib/permissions"
 import { tujuanMasuk } from "../src/lib/format"
 import { getLoginLockUntil, LOGIN_LOCK_MINUTES, MAX_LOGIN_FAILURES } from "../src/lib/login-lock"
@@ -96,7 +97,7 @@ test("kiriman ulang tidak menggandakan; perubahan orang lain menjadi konflik", a
   assert.equal(await prisma.umkm.count(), 1)
   assert.equal(await prisma.product.count({ where: { deletedAt: null } }), 1)
   await saveUmkm(bos, id, isi({ businessName: "Versi bos" }), 2, key())
-  await assert.rejects(saveUmkm(kkn, id, isi(), 2, klien), { name: "Error", constructor: (await import("../src/lib/errors")).ConflictError })
+  await assert.rejects(saveUmkm(kkn, id, isi(), 2, klien), ConflictError)
   await saveUmkm(kkn, id, isi({ businessName: "Sengaja timpa" }), null, klien)
 })
 
@@ -200,10 +201,16 @@ test("setelah masuk hanya boleh kembali ke mode survei, bukan ke situs lain", ()
 })
 
 test("daftar tugas di HP tidak memuat kontak, alamat, atau nama pemilik", async () => {
-  await saveUmkm(kkn, key(), isi(), 0, key())
+  const id = key()
+  await saveUmkm(kkn, id, isi(), 0, key())
+  await submitUmkm(kkn, id)
+  const { revision } = await prisma.umkm.findUniqueOrThrow({ where: { id }, select: { revision: true } })
+  await reviewUmkm(bos, id, { decision: "REVISION", notes: "Perlu foto tampak depan", revision })
   const b = await loadBekal({ ...kkn, name: "x" })
   assert.ok(b.tugas.length)
   assert.deepEqual(Object.keys(b.tugas[0]).sort(), ["id", "lengkap", "name", "rt", "rw", "status", "tayang"])
+  assert.deepEqual(b.revisionNotes, { [id]: "Perlu foto tampak depan" })
+  assert.deepEqual((await loadBekal({ ...kkn2, name: "y" })).revisionNotes, {})
 })
 
 test("validasi tautan", () => {

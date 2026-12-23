@@ -1,11 +1,15 @@
 import { ISIAN_SISTEM } from "@/features/survei/form-fields"
 import { KUNCI_BAWAAN, LANGKAH_BAWAAN } from "@/features/survei/form-steps"
-import { can, canEditUmkm, type Actor } from "@/lib/permissions"
+import { ADMIN_KKN, SUPER_ADMIN, can, canEditUmkm, type Actor } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
 import { EMPTY_UMKM } from "@/features/umkm/umkm.schema"
 import { toForm, umkmInclude } from "@/features/umkm/umkm.service"
 
 type Petugas = Actor & { name: string }
+
+export function surveyIdentity({ id, name, role }: Petugas) {
+  return { id, name, roleLabel: role === SUPER_ADMIN ? "Super Admin" : role === ADMIN_KKN ? "Petugas KKN" : "Petugas survei" }
+}
 
 const kategoriAktif = (tambahan = "") => prisma.category.findMany({
   where: { OR: [{ isActive: true }, { id: tambahan }] }, orderBy: { name: "asc" }, select: { id: true, name: true },
@@ -90,20 +94,29 @@ export async function loadSurvey(user: Petugas, id: string) {
     steps: await langkahForm(),
   }
 }
-export type Survei = NonNullable<Awaited<ReturnType<typeof loadSurvey>>> & { user: { id: string; name: string } }
+export type Survei = NonNullable<Awaited<ReturnType<typeof loadSurvey>>> & { user: ReturnType<typeof surveyIdentity> }
 
-/** Daftar tugas petugas beserta data master untuk formulir. Dipakai offline di perangkat, jadi sengaja tanpa kontak, alamat, atau nama pemilik. */
+/** Bekal offline tanpa kontak, alamat, atau nama pemilik. Catatan bebas dikirim terpisah untuk tampilan online. */
 export async function loadBekal(user: Petugas) {
   const [categories, scales, questions, steps, rows] = await Promise.all([
     kategoriAktif(), skalaAktif(), pertanyaanAktif(), langkahForm(),
     prisma.umkm.findMany({
       where: { enumeratorId: user.id, deletedAt: null }, orderBy: { updatedAt: "desc" }, take: 200,
-      select: { id: true, businessName: true, rw: true, rt: true, verificationStatus: true, publicationStatus: true, survey: { select: { completenessPercentage: true } } },
+      select: {
+        id: true, businessName: true, rw: true, rt: true, verificationStatus: true, publicationStatus: true,
+        survey: { select: { completenessPercentage: true } },
+        verificationLogs: { where: { newStatus: "REVISION" }, orderBy: { createdAt: "desc" }, take: 1, select: { notes: true } },
+      },
     }),
   ])
   return {
-    user: { id: user.id, name: user.name }, categories, scales, questions, steps,
+    user: surveyIdentity(user), categories, scales, questions, steps,
     tugas: rows.map((r) => ({ id: r.id, name: r.businessName, rw: r.rw, rt: r.rt, status: r.verificationStatus, tayang: r.publicationStatus === "PUBLISHED", lengkap: r.survey?.completenessPercentage ?? 0 })),
+    revisionNotes: Object.fromEntries(rows.flatMap((r) => {
+      const notes = r.verificationLogs[0]?.notes
+      return r.verificationStatus === "REVISION" && notes ? [[r.id, notes] as const] : []
+    })),
   }
 }
-export type SurveiBekal = Awaited<ReturnType<typeof loadBekal>>
+export type SurveiHomeData = Awaited<ReturnType<typeof loadBekal>>
+export type SurveiBekal = Omit<SurveiHomeData, "revisionNotes">
