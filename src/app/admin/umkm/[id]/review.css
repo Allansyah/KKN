@@ -1,0 +1,27 @@
+main:has(> [data-review-page]) {
+  background: #faf9fe;
+}
+
+[data-review-page] section {
+  background: #fff;
+  border-color: #c4c6d1;
+}
+
+[data-review-page] :is(h1, h2) {
+  font-family: var(--font-review-heading), sans-serif;
+}
+
+[data-review-page] section h2 {
+  font-weight: 650;
+}
+
+[data-review-page] section dt {
+  font-size: .75rem;
+}
+
+@media (min-width: 64rem) {
+  aside:has(~ main > [data-review-page]) {
+    background: white;
+    border-right: 1px solid #c4c6d1;
+  }
+}

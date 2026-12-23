@@ -1,9 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { Ban, CheckCircle2, Eye, EyeOff, RotateCcw } from "lucide-react"
+import { CheckCircle2, Eye, EyeOff } from "lucide-react"
 import { hideAction, publishAction, reviewAction } from "@/features/verifikasi/verifikasi.actions"
 import { ActionButton } from "@/components/admin/action-button"
+import { DecisionDialog } from "./decision-dialog"
 import { CheckRow } from "@/components/form/fields"
 
 export function ReviewPanel({ id, revision, verification, publication, canVerify, canPublish, criteria, profileConsent }: {
@@ -14,11 +15,14 @@ export function ReviewPanel({ id, revision, verification, publication, canVerify
   const pending = verification === "PENDING"
   return (
     <div className="flex flex-col gap-4">
+      {!pending && <p className="rounded-lg border bg-muted px-3 py-2 text-sm font-medium">
+        {verification === "VERIFIED" ? publication === "PUBLISHED" ? "UMKM telah diverifikasi dan dipublikasikan." : "UMKM telah diverifikasi." : verification === "REVISION" ? "Permintaan revisi telah dikirim ke petugas." : "Pengajuan UMKM telah ditolak."}
+      </p>}
       {canVerify && verification !== "DRAFT" && verification !== "REVISION" && (
-        <div className="flex flex-wrap gap-2">
-          {pending && <ActionButton size="lg" action={putuskan("VERIFIED")} success="Data diverifikasi." note="Catatan (opsional)" confirm={{ title: "Setujui verifikasi", text: "Pastikan identitas, produk, foto, lokasi, dan persetujuan sudah diperiksa. Data belum tampil ke publik sampai dipublikasikan." }}><CheckCircle2 />Setujui verifikasi</ActionButton>}
-          <ActionButton size="lg" variant="outline" action={putuskan("REVISION")} success="Permintaan revisi dikirim." note="Apa yang harus diperbaiki?" confirm={{ title: "Minta revisi", text: publication === "PUBLISHED" ? "Data akan disembunyikan dari publik sampai diverifikasi ulang." : "Petugas bisa mengedit lagi dan melihat catatan Anda." }}><RotateCcw />{pending ? "Minta revisi" : "Buka kembali untuk revisi"}</ActionButton>
-          {pending && <ActionButton size="lg" variant="destructive" action={putuskan("REJECTED")} success="Data ditolak." note="Alasan penolakan" confirm={{ title: "Tolak data", text: "Data tetap tersimpan internal bersama alasan penolakannya." }}><Ban />Tolak</ActionButton>}
+        <div className="grid grid-cols-2 gap-2">
+          {pending && <ActionButton size="lg" className="col-span-2 bg-[#296199] text-white hover:bg-[#002555]" action={putuskan("VERIFIED")} success="Data diverifikasi." note="Catatan (opsional)" confirm={{ title: "Setujui verifikasi", text: "Pastikan identitas, produk, foto, lokasi, dan persetujuan sudah diperiksa. Data belum tampil ke publik sampai dipublikasikan." }}><CheckCircle2 />Setujui verifikasi</ActionButton>}
+          <DecisionDialog id={id} revision={revision} decision="REVISION" published={publication === "PUBLISHED"}>{pending ? "Minta revisi" : "Buka revisi"}</DecisionDialog>
+          {pending && <DecisionDialog id={id} revision={revision} decision="REJECTED" published={false}>Tolak</DecisionDialog>}
         </div>
       )}
       {canPublish && verification === "VERIFIED" && publication !== "PUBLISHED" && (
