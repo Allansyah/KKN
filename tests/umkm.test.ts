@@ -4,6 +4,7 @@ import { after, before, beforeEach, test } from "node:test"
 import sharp from "sharp"
 import { DEFAULT_ADMIN_KKN, can, canAddProduct, canEditUmkm, needsProductReview, type Actor } from "../src/lib/permissions"
 import { tujuanMasuk } from "../src/lib/format"
+import { getLoginLockUntil, LOGIN_LOCK_MINUTES, MAX_LOGIN_FAILURES } from "../src/lib/login-lock"
 import { prisma } from "../src/lib/prisma"
 import { DEFAULT_SETTINGS } from "../src/features/pengaturan/pengaturan.schema"
 import { readLocalImage, saveImage } from "../src/lib/storage"
@@ -52,6 +53,25 @@ beforeEach(async () => {
   categoryId = (await prisma.category.create({ data: { name: "Kuliner", slug: "kuliner" } })).id
 })
 after(() => prisma.$disconnect())
+
+test("blokir login berakhir saat jumlah percobaan gagal dalam jendela turun di bawah batas", async () => {
+  const email = "petugas@example.test"
+  const windowMs = LOGIN_LOCK_MINUTES * 60_000
+  const now = Date.now()
+  const attempts = Array.from({ length: MAX_LOGIN_FAILURES + 1 }, (_, i) => ({
+    action: "LOGIN_FAILED",
+    entityType: "User",
+    entityId: email,
+    createdAt: new Date(now - windowMs + (i + 1) * 1000),
+  }))
+  await prisma.auditLog.createMany({ data: attempts.slice(0, MAX_LOGIN_FAILURES - 1) })
+  assert.equal(await getLoginLockUntil(email, now), null)
+  await prisma.auditLog.createMany({ data: attempts.slice(MAX_LOGIN_FAILURES - 1) })
+  assert.equal(await getLoginLockUntil(email, now), now + 2000)
+  assert.equal(await getLoginLockUntil(email, now + 1000), now + 2000)
+  assert.equal(await getLoginLockUntil(email, now + 2000), null)
+  assert.equal(await getLoginLockUntil("lain@example.test", now), null)
+})
 
 test("draft cukup nama usaha; pengiriman menolak data belum lengkap; NIB tidak wajib", async () => {
   const id = key()

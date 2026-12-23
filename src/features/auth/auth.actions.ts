@@ -7,19 +7,41 @@ import { run, type Result } from "@/lib/action"
 import { audit } from "@/lib/audit"
 import { authorize, getCurrentUser, signIn, signOut } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
+import { getLoginLockUntil, loginEmailSchema, MAX_LOGIN_FAILURES } from "@/lib/login-lock"
 import { prisma } from "@/lib/prisma"
 import { allow } from "@/lib/rate-limit"
 import { tujuanMasuk } from "@/lib/format"
 
-export async function login(_: string | null, form: FormData): Promise<string | null> {
+export type LoginState =
+  | { status: "error"; message: string }
+  | { status: "locked"; email: string; checkedAt: number; remainingMs: number; maxFailures: number }
+  | null
+
+async function loginLockState(email: string): Promise<Extract<LoginState, { status: "locked" }> | null> {
+  const checkedAt = Date.now()
+  const until = await getLoginLockUntil(email, checkedAt)
+  if (until === null) return null
+  return { status: "locked", email, checkedAt, remainingMs: until - checkedAt, maxFailures: MAX_LOGIN_FAILURES }
+}
+
+export async function login(_: LoginState, form: FormData): Promise<LoginState> {
+  const email = loginEmailSchema.safeParse(form.get("email"))
+  if (!email.success) return { status: "error", message: "Email atau kata sandi salah." }
+  if (form.get("intent") === "check-lock") {
+    return loginLockState(email.data)
+  }
+
   try {
     await signIn("credentials", {
-      email: String(form.get("email") ?? ""), password: String(form.get("password") ?? ""), redirectTo: tujuanMasuk(form.get("ke")),
+      email: email.data, password: String(form.get("password") ?? ""), redirectTo: tujuanMasuk(form.get("ke")),
     })
     return null
   } catch (e) {
+    if (e instanceof AuthError && e.type === "CredentialsSignin") {
+      return (await loginLockState(email.data)) ?? { status: "error", message: "Email atau kata sandi salah." }
+    }
     if (e instanceof AuthError) {
-      return "Email atau kata sandi salah. Setelah 5 kali gagal, login dikunci selama 15 menit."
+      return { status: "error", message: "Login sedang bermasalah. Coba lagi nanti." }
     }
     throw e // NEXT_REDIRECT
   }

@@ -8,10 +8,9 @@ import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/audit"
 import { UserError } from "@/lib/errors"
 import { can, type Actor, type Permission } from "@/lib/permissions"
+import { getLoginLockUntil, loginEmailSchema } from "@/lib/login-lock"
 
-const loginSchema = z.object({ email: z.string().trim().toLowerCase().max(200), password: z.string().min(1).max(200) })
-const MAX_FAILED = 5
-const WINDOW_MS = 15 * 60_000
+const loginSchema = z.object({ email: loginEmailSchema, password: z.string().min(1).max(200) })
 // Hash pembanding agar waktu respons sama walau email tidak terdaftar.
 const DUMMY_HASH = bcrypt.hashSync("tidak-dipakai", 12)
 
@@ -26,10 +25,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const p = loginSchema.safeParse(raw)
         if (!p.success) return null
         const { email, password } = p.data
-        const failed = await prisma.auditLog.count({
-          where: { action: "LOGIN_FAILED", entityId: email, createdAt: { gt: new Date(Date.now() - WINDOW_MS) } },
-        })
-        if (failed >= MAX_FAILED) return null
+        if (await getLoginLockUntil(email)) return null
         const user = await prisma.user.findUnique({ where: { email } })
         const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH)
         if (!user || !ok || !user.isActive) {

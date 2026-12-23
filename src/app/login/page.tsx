@@ -21,12 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       </div>
       <div className="m-auto flex w-full max-w-md flex-col gap-10 p-6 sm:p-10">
         <Link href="/" className="self-start" aria-label="Ke halaman utama"><Brand className="h-14" /></Link>
-        <div>
-          <h1 className="text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-extrabold text-navy">Masuk ke dashboard</h1>
-          <p className="mt-3 mb-8 text-muted-foreground">Untuk petugas KKN dan pengelola kelurahan. Akun dibuat oleh super admin.</p>
-          {sandi && <p className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">Kata sandi diganti. Masuk lagi dengan yang baru.</p>}
-          <LoginForm ke={ke} />
-        </div>
+        <LoginForm ke={ke} sandiDiganti={Boolean(sandi)} />
         <Partners />
       </div>
     </main>
