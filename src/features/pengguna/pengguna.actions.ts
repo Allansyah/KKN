@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit"
 import { authorize } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
 import { ADMIN_KKN, ALL_PERMISSIONS, SUPER_ADMIN, SUPER_ONLY } from "@/lib/permissions"
+import { getLoginLockUntil } from "@/lib/login-lock"
 import { prisma } from "@/lib/prisma"
 
 const segar = () => revalidatePath("/", "layout")
@@ -82,5 +83,18 @@ export async function deleteRole(id: string): Promise<Result> {
     await prisma.role.delete({ where: { id } })
     await audit(user.id, "ROLE_DELETE", "Role", id, { role: role.description })
     segar()
+  })
+}
+
+export async function unlockStaff(id: string): Promise<Result> {
+  return run(async () => {
+    const admin = await authorize("user.manage")
+    const staff = await prisma.user.findFirstOrThrow({
+      where: { id: z.uuid().parse(id), isActive: true, role: { name: { not: SUPER_ADMIN } } },
+      select: { email: true },
+    })
+    if (await getLoginLockUntil(staff.email)) await audit(admin.id, "LOGIN_UNLOCK", "User", staff.email)
+    revalidatePath("/admin/dashboard")
+    revalidatePath("/admin/pengguna")
   })
 }

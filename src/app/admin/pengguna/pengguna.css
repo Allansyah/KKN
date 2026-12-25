@@ -1,0 +1,709 @@
+/* Halaman Admin Pengelolaan Pengguna - selaras dengan AdminShell */
+
+.usr-page {
+  display: grid;
+  gap: 18px;
+  max-width: 1536px;
+  margin-inline: auto;
+  font: 400 14px/1.45 var(--admin-body), system-ui, sans-serif;
+  color: #1a1b1f;
+}
+
+/* Header */
+.usr-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.usr-head h1 {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 28px;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  color: #1a1b1f;
+}
+
+.usr-head p {
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--adm-muted);
+}
+
+.usr-btn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--adm-blue);
+  background: var(--adm-blue);
+  color: #ffffff;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px #00255524;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.usr-btn-add:hover {
+  background: #002555;
+  border-color: #002555;
+}
+
+/* KPI Grid (3 Kartu) */
+.usr-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.usr-kpi-card {
+  background: #ffffff;
+  border: 1px solid var(--adm-line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px #1217260a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.usr-kpi-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.usr-kpi-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+
+.usr-kpi-value {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: #1a1b1f;
+  font-variant-numeric: tabular-nums;
+}
+
+.usr-kpi-note {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+
+.usr-kpi-note.is-success {
+  color: #15803d;
+}
+
+.usr-kpi-note.is-warning {
+  color: #b45309;
+}
+
+.usr-kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.usr-kpi-icon.is-blue {
+  background: #dbeafe;
+  color: #084d85;
+}
+
+.usr-kpi-icon.is-green {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.usr-kpi-icon.is-amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+/* Kartu Tabel Pengguna */
+.usr-card {
+  background: #ffffff;
+  border: 1px solid var(--adm-line);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px #1217260a;
+  overflow: hidden;
+}
+
+.usr-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e5e7f0;
+}
+
+.usr-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.usr-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9999px;
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.usr-tab b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.usr-tab.is-all {
+  background: #f1f3f9;
+  color: #1a1b1f;
+}
+.usr-tab.is-all b {
+  background: #ffffff;
+  color: #1a1b1f;
+}
+.usr-tab.is-all.is-active {
+  background: #002555;
+  color: #ffffff;
+}
+.usr-tab.is-all.is-active b {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.usr-tab.is-neutral {
+  background: #eceef4;
+  color: #43474f;
+}
+.usr-tab.is-neutral.is-active {
+  background: #296199;
+  color: #ffffff;
+}
+
+.usr-tab.is-locked {
+  background: #fef8e6;
+  color: #92400e;
+}
+.usr-tab.is-locked.is-active {
+  background: #b45309;
+  color: #ffffff;
+}
+
+.usr-tab:hover:not(.is-active) {
+  border-color: currentColor;
+}
+
+.usr-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(260px, 100%);
+}
+
+.usr-search svg {
+  position: absolute;
+  left: 11px;
+  color: var(--adm-muted);
+  pointer-events: none;
+}
+
+.usr-search input {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 11px;
+  border: 1px solid var(--adm-line);
+  background: #f8f9fc;
+  color: #1a1b1f;
+  padding: 6px 12px 6px 34px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.usr-search input::placeholder {
+  color: #6b707d;
+}
+
+.usr-search input:focus {
+  border-color: var(--adm-blue);
+  background: #ffffff;
+}
+
+.usr-table-scroll {
+  overflow-x: auto;
+}
+
+.usr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.usr-table thead tr {
+  border-bottom: 1px solid #e5e7f0;
+  background: #ffffff;
+}
+
+.usr-table th {
+  padding: 12px 18px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-muted);
+  white-space: nowrap;
+}
+
+.usr-table th:last-child,
+.usr-table td:last-child {
+  text-align: right;
+}
+
+.usr-table tbody tr {
+  border-bottom: 1px solid #e6e8f0;
+  transition: background-color 120ms ease;
+}
+
+.usr-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.usr-table tbody tr:hover {
+  background: #f8fafd;
+}
+
+.usr-table tbody tr.is-locked-row {
+  background: #fffdf5;
+}
+
+.usr-table td {
+  padding: 13px 18px;
+  vertical-align: middle;
+  color: #1f232b;
+}
+
+/* Sel Pengguna (Avatar + Nama + Email) */
+.usr-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 210px;
+}
+
+.usr-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.usr-avatar.is-super {
+  background: #002555;
+  color: #ffffff;
+}
+
+.usr-avatar.is-admin {
+  background: #8dbffd;
+  color: #083c72;
+}
+
+.usr-avatar.is-staff {
+  background: #e5e7ef;
+  color: #43474f;
+}
+
+.usr-avatar.is-locked {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.usr-avatar.is-inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.usr-id-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.usr-name {
+  font-weight: 600;
+  color: #1a1b1f;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usr-email {
+  font-size: 12px;
+  color: #5a606d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Lencana Peran & Status */
+.usr-role-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.usr-role-pill.is-super {
+  background: #dbeafe;
+  color: #084d85;
+}
+
+.usr-role-pill.is-admin {
+  background: #d9ebff;
+  color: #084d85;
+}
+
+.usr-role-pill.is-staff {
+  background: #eceef4;
+  color: #43474f;
+}
+
+.usr-area {
+  color: #2f333d;
+  font-size: 13px;
+}
+
+.usr-last-active {
+  color: var(--adm-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.usr-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.usr-status-pill.is-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.usr-status-pill.is-locked {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.usr-status-pill.is-inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Tombol aksi */
+.usr-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.usr-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  border: 1px solid #a9c5df;
+  border-radius: 9px;
+  background: #eff6ff;
+  padding: 6px 11px;
+  color: #174c78;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.usr-action-btn:hover:not(:disabled) {
+  border-color: var(--adm-blue);
+  background: #dbeafe;
+  color: #002555;
+}
+
+.usr-action-btn:focus-visible,
+.usr-delete-btn:focus-visible {
+  outline: 2px solid #29619966;
+  outline-offset: 2px;
+}
+
+.usr-action-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.usr-delete-btn {
+  min-height: 36px;
+  border-color: #efc8c8;
+  background: #fff5f5;
+  color: #a22322;
+  font-weight: 650;
+}
+
+.usr-delete-btn:hover {
+  border-color: #d48b8b;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Footer Tabel */
+.usr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-top: 1px solid #e5e7f0;
+  background: #f8f9fc;
+  font-size: 12px;
+  color: var(--adm-muted);
+}
+
+.usr-empty {
+  padding: 36px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--adm-muted);
+}
+
+/* Kartu Role & Hak Akses (di bawah tabel pengguna) */
+.usr-roles-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e5e7f0;
+}
+
+.usr-roles-head h2 {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #1a1b1f;
+}
+
+.usr-roles-head p {
+  margin-top: 2px;
+  max-width: 66ch;
+  font-size: 12.5px;
+  color: var(--adm-muted);
+}
+
+.usr-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--adm-line);
+  background: #ffffff;
+  color: #1a1b1f;
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.usr-btn-outline:hover {
+  border-color: var(--adm-blue);
+  color: #002555;
+  background: #f4f7fc;
+}
+
+.usr-roles-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.usr-role-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e6e8f0;
+}
+
+.usr-role-row:last-child {
+  border-bottom: 0;
+}
+
+.usr-role-info {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.usr-role-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1a1b1f;
+}
+
+.usr-role-count {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: #eceef4;
+  color: #43474f;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.usr-role-desc {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--adm-muted);
+  line-height: 1.5;
+}
+
+/* Mobile List (< 960px) */
+.usr-mobile-list {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .usr-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .usr-table-scroll {
+    display: none;
+  }
+
+  .usr-mobile-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .usr-mitem {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e6e8f0;
+  }
+
+  .usr-mitem:last-child {
+    border-bottom: 0;
+  }
+
+  .usr-mitem.is-locked-row {
+    background: #fffdf5;
+  }
+
+  .usr-mhead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .usr-mmeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 12.5px;
+    color: var(--adm-muted);
+  }
+
+  .usr-mfoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #eef0f6;
+  }
+}
+
+@media (max-width: 640px) {
+  .usr-head h1 {
+    font-size: 24px;
+  }
+
+  .usr-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .usr-search {
+    width: 100%;
+  }
+
+  .usr-search input {
+    font-size: 15px;
+  }
+}

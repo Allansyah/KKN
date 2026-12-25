@@ -3,10 +3,10 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
+import { Loader2, Trash2 } from "lucide-react"
 import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
-import { saveProductAction } from "@/features/produk/produk.actions"
+import { deleteProductAction, saveProductAction } from "@/features/produk/produk.actions"
 import { ProductFields } from "@/features/produk/components/product-fields"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -43,6 +43,7 @@ function Isi({ product, umkm, tutup }: { product?: ProductForm; umkm: Pilihan[];
   const dipilih = umkm.find((u) => u.id === umkmId)
   const [awal] = useState(() => product ?? emptyProduct())
   const form = useForm<ProductForm>({ resolver: zodResolver(productSchema), defaultValues: awal, mode: "onTouched" })
+  const [menghapus, setMenghapus] = useState(false)
   const simpan = form.handleSubmit(async (d) => {
     if (!umkmId) { toast.error("Pilih UMKM pemilik produk."); return }
     const r = await saveProductAction(umkmId, d).catch(() => ({ ok: false as const, error: "Koneksi terputus. Coba lagi." }))
@@ -51,6 +52,16 @@ function Isi({ product, umkm, tutup }: { product?: ProductForm; umkm: Pilihan[];
     tutup()
     router.refresh()
   })
+  async function hapus() {
+    if (!product || !confirm(`Hapus produk "${product.name}"? Produk tidak akan tampil lagi di dashboard maupun website.`)) return
+    setMenghapus(true)
+    const r = await deleteProductAction(product.id).catch(() => ({ ok: false as const, error: "Koneksi terputus. Coba lagi." }))
+    setMenghapus(false)
+    if (!r.ok) { toast.error(r.error); return }
+    toast.success("Produk dihapus.")
+    tutup()
+    router.refresh()
+  }
   return (
     <FormProvider {...form}>
       <form onSubmit={simpan} className="flex flex-col gap-4" noValidate>
@@ -70,7 +81,25 @@ function Isi({ product, umkm, tutup }: { product?: ProductForm; umkm: Pilihan[];
         {!product && umkm.length === 1 && <p className="text-sm">Untuk <strong>{umkm[0].name}</strong></p>}
         {!product && dipilih?.review && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">UMKM ini sudah tampil di website. Produk baru tampil setelah disetujui admin.</p>}
         <ProductFields />
-        <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="animate-spin" />}Simpan produk</Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          {product && (
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              disabled={menghapus || form.formState.isSubmitting}
+              onClick={hapus}
+              className="border-red-200 bg-red-50/60 text-destructive hover:border-red-400 hover:bg-red-100/70 hover:text-destructive"
+            >
+              {menghapus ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              Hapus produk
+            </Button>
+          )}
+          <Button type="submit" size="lg" className="ml-auto" disabled={form.formState.isSubmitting || menghapus}>
+            {form.formState.isSubmitting && <Loader2 className="animate-spin" />}
+            Simpan produk
+          </Button>
+        </div>
       </form>
     </FormProvider>
   )

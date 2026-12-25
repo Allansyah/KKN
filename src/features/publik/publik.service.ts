@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client"
+import { localBusinessTime, openingStatus } from "./opening-status"
 import { prisma } from "@/lib/prisma"
 import { areaWhere } from "@/features/umkm/umkm.service"
 import { type Filter } from "@/lib/search-params"
@@ -17,7 +18,7 @@ export const PUBLIC_PRODUCT = { isPublished: true, needsReview: false, deletedAt
 const order = { orderBy: { sortOrder: "asc" } } as const
 const cardSelect = {
   id: true, slug: true, businessName: true, description: true, rt: true, rw: true, isFeatured: true, businessStatus: true,
-  address: true, latitude: true, longitude: true, whatsapp: true,
+  openDays: true, openTime: true, closeTime: true, address: true, latitude: true, longitude: true, whatsapp: true,
   category: { select: { id: true, name: true, color: true } },
   consents: { where: { isGranted: true }, select: { consentType: true } },
   images: { ...order, select: { imageUrl: true, altText: true, imageType: true } },
@@ -39,12 +40,16 @@ function toCard(u: CardRow) {
   const images = u.images
     .filter((i) => ok.has(i.imageType === "PRODUCT" || i.imageType === "PACKAGING" ? "PRODUCT_PHOTO" : "BUSINESS_PHOTO"))
     .sort((a, b) => Number(b.imageType === "MAIN") - Number(a.imageType === "MAIN"))
-    .map((i) => ({ url: i.imageUrl, alt: i.altText || u.businessName }))
+    .map((i) => ({ url: i.imageUrl, alt: i.altText || u.businessName, type: i.imageType }))
+  // Banner hanya latar halaman profil, tidak ikut galeri maupun foto kartu.
+  const banner = images.find((i) => i.type === "BANNER")?.url ?? null
   return {
     id: u.id, slug: u.slug, businessName: u.businessName, description: u.description, rw: u.rw,
+    openDays: u.openDays, openTime: u.openTime, closeTime: u.closeTime,
     rt: lokasi ? u.rt : null, address: lokasi ? u.address : null,
     latitude: lokasi ? u.latitude : null, longitude: lokasi ? u.longitude : null,
-    isFeatured: u.isFeatured, businessStatus: u.businessStatus, category: u.category, images,
+    isFeatured: u.isFeatured, businessStatus: u.businessStatus, category: u.category,
+    images: images.filter((i) => i.type !== "BANNER").map(({ url, alt }) => ({ url, alt })), banner,
     whatsapp: ok.has("WHATSAPP") ? u.whatsapp : null,
     products: u.products.map((p) => p.name), productCount: u._count.products,
   }
@@ -61,14 +66,34 @@ function toProduct(p: ProductRow, fotoOk: boolean) {
 
 export const PER_PAGE = 12
 
-export async function listPublic(f: Filter, page: number) {
+function openNowWhere(now: Date): Prisma.UmkmWhereInput {
+  const { today, yesterday, time } = localBusinessTime(now)
+  const closing = prisma.umkm.fields.closeTime
+  return {
+    businessStatus: "ACTIVE", openTime: { not: "" }, closeTime: { not: "" },
+    OR: [
+      { openDays: { has: today }, openTime: { lte: time }, closeTime: { gt: time } },
+      // Jadwal lintas tengah malam: malam hari ini atau kelanjutan jadwal kemarin.
+      { openDays: { has: today }, openTime: { gt: closing, lte: time } },
+      { openDays: { has: yesterday }, openTime: { gt: closing }, closeTime: { gt: time } },
+    ],
+  }
+}
+
+export async function listPublic(f: Filter, page: number, take = PER_PAGE, now = new Date()) {
   const q = f.q?.trim()
+  const rw = q?.match(/^(?:rw\s*)?(\d{1,3})$/i)?.[1].padStart(2, "0")
   const where: Prisma.UmkmWhereInput = {
     AND: [
       PUBLIC_WHERE,
-      q ? { businessName: { contains: q, mode: "insensitive" } } : {},
+      q ? { OR: [
+        { businessName: { contains: q, mode: "insensitive" } },
+        { products: { some: { ...PUBLIC_PRODUCT, name: { contains: q, mode: "insensitive" } } } },
+        ...(rw ? [{ rw }] : []),
+      ] } : {},
       f.category ? { category: { slug: f.category } } : {},
       areaWhere(f.area),
+      f.status === "open" ? openNowWhere(now) : {},
       // Filter RT bisa membuka lokasi rumah, jadi hanya mencakup yang menyetujui lokasinya tampil.
       f.area?.includes("-") ? { consents: { some: { consentType: "LOCATION", isGranted: true } } } : {},
       f.kind === "PRODUCT" || f.kind === "SERVICE" ? { products: { some: { ...PUBLIC_PRODUCT, kind: f.kind } } } : {},
@@ -77,7 +102,7 @@ export async function listPublic(f: Filter, page: number) {
   const [total, rows] = await Promise.all([
     prisma.umkm.count({ where }),
     prisma.umkm.findMany({
-      where, select: cardSelect, skip: (page - 1) * PER_PAGE, take: PER_PAGE,
+      where, select: cardSelect, skip: (page - 1) * take, take,
       orderBy: f.sort === "name" ? [{ businessName: "asc" }, { id: "asc" }] : [{ publishedAt: "desc" }, { id: "asc" }],
     }),
   ])
@@ -111,8 +136,10 @@ export async function listPins() {
     },
     select: cardSelect,
   })
+  const now = new Date()
   return rows.map(toCard).map((u) => ({
-    slug: u.slug, name: u.businessName, address: u.address, latitude: u.latitude!, longitude: u.longitude!,
+    slug: u.slug, name: u.businessName, status: openingStatus(u, now), rw: u.rw, image: u.images[0]?.url ?? u.banner ?? undefined, whatsapp: u.whatsapp, address: u.address, latitude: u.latitude!, longitude: u.longitude!,
+    hours: u.openTime && u.closeTime ? `${u.openTime} - ${u.closeTime}` : null,
     category: u.category?.name ?? "Lainnya", color: u.category?.color ?? "#1078B0",
   }))
 }
@@ -123,7 +150,7 @@ export async function getPublic(slug: string) {
     select: {
       ...cardSelect, ownerName: true, brand: true, establishedYear: true, landmark: true,
       acceptsOnline: true, acceptsWalkIn: true, hasDelivery: true, hasPickup: true, deliveryArea: true,
-      openDays: true, openTime: true, closeTime: true, paymentMethods: true,
+      paymentMethods: true,
       socialLinks: { select: { platform: true, url: true } },
       products: { where: PUBLIC_PRODUCT, ...order, select: productSelect },
     },
@@ -137,20 +164,41 @@ export async function getPublic(slug: string) {
     socialLinks: ok.has("SOCIAL_LINKS") ? u.socialLinks : [],
     brand: u.brand, establishedYear: u.establishedYear,
     acceptsOnline: u.acceptsOnline, acceptsWalkIn: u.acceptsWalkIn, hasDelivery: u.hasDelivery, hasPickup: u.hasPickup,
-    deliveryArea: u.deliveryArea, openDays: u.openDays, openTime: u.openTime, closeTime: u.closeTime,
+    deliveryArea: u.deliveryArea,
     paymentMethods: u.paymentMethods,
     products: u.products.map((p) => toProduct(p, ok.has("PRODUCT_PHOTO"))),
   }
 }
 
-export async function listPublicProducts(f: Filter, page: number, take = PER_PAGE) {
+export async function listPublicProducts(f: Filter, page: number, take = PER_PAGE, now = new Date()) {
   const q = f.q?.trim()
+  const rw = q?.match(/^(?:rw\s*)?(\d{1,3})$/i)?.[1].padStart(2, "0")
   const where: Prisma.ProductWhereInput = {
-    ...PUBLIC_PRODUCT,
-    umkm: { ...PUBLIC_WHERE, ...(f.category ? { category: { slug: f.category } } : {}) },
-    ...(f.kind === "PRODUCT" || f.kind === "SERVICE" ? { kind: f.kind } : {}),
-    ...(f.featured ? { isFeatured: true } : {}),
-    ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
+    AND: [
+      PUBLIC_PRODUCT,
+      {
+        umkm: {
+          AND: [
+            PUBLIC_WHERE,
+            f.category ? { category: { slug: f.category } } : {},
+            areaWhere(f.area),
+            f.area?.includes("-") ? { consents: { some: { consentType: "LOCATION", isGranted: true } } } : {},
+            f.status === "open" ? openNowWhere(now) : {},
+          ],
+        },
+      },
+      f.kind === "PRODUCT" || f.kind === "SERVICE" ? { kind: f.kind } : {},
+      f.featured ? { isFeatured: true } : {},
+      q ? {
+        OR: [
+          { name: { contains: q, mode: "insensitive" } },
+          { category: { contains: q, mode: "insensitive" } },
+          { umkm: { businessName: { contains: q, mode: "insensitive" } } },
+          { umkm: { category: { name: { contains: q, mode: "insensitive" } } } },
+          ...(rw ? [{ umkm: { rw } }] : []),
+        ],
+      } : {},
+    ],
   }
   const [total, rows] = await Promise.all([
     prisma.product.count({ where }),
@@ -165,7 +213,11 @@ export async function listPublicProducts(f: Filter, page: number, take = PER_PAG
       const u = toCard(umkm)
       return {
         ...toProduct(p, umkm.consents.some((c) => c.consentType === "PRODUCT_PHOTO")),
-        umkm: { slug: u.slug, businessName: u.businessName, whatsapp: u.whatsapp, category: u.category?.name ?? null },
+        umkm: {
+          slug: u.slug, businessName: u.businessName, whatsapp: u.whatsapp, category: u.category?.name ?? null,
+          rw: u.rw, latitude: u.latitude, longitude: u.longitude, openTime: u.openTime, closeTime: u.closeTime,
+          openDays: u.openDays, businessStatus: u.businessStatus, image: u.images[0]?.url ?? u.banner ?? undefined,
+        },
       }
     }),
   }
@@ -173,13 +225,15 @@ export async function listPublicProducts(f: Filter, page: number, take = PER_PAG
 export type PublicProduct = Awaited<ReturnType<typeof listPublicProducts>>["items"][number]
 
 export async function publicStats() {
-  const [umkm, products, categories] = await Promise.all([
+  const [umkm, products, rwRows, categories] = await Promise.all([
     prisma.umkm.count({ where: PUBLIC_WHERE }),
     prisma.product.count({ where: { ...PUBLIC_PRODUCT, umkm: PUBLIC_WHERE } }),
+    prisma.umkm.findMany({ where: { ...PUBLIC_WHERE, rw: { not: null } }, distinct: ["rw"], select: { rw: true } }),
     prisma.category.findMany({
       where: { isActive: true }, orderBy: { name: "asc" },
       select: { id: true, name: true, slug: true, color: true, _count: { select: { umkm: { where: PUBLIC_WHERE } } } },
     }),
   ])
-  return { umkm, products, categories }
+  const rws = new Set(rwRows.map((r) => r.rw).filter(Boolean)).size
+  return { umkm, products, rws, categories }
 }

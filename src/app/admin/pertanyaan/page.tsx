@@ -3,14 +3,17 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Lock, Pencil, Plus, RotateCcw, Trash2 
 import { deleteFormStep, deleteQuestion, moveFormStep, moveQuestion, resetFormulir, setQuestionActive } from "@/features/survei/pertanyaan.actions"
 import { ActionButton } from "@/components/admin/action-button"
 import { PageHeader } from "@/components/admin/page-header"
-import { FormStepDialog, QuestionDialog, SystemFieldDialog } from "@/features/survei/components/question-dialog"
+import { FormStepDialog, QuestionDialog } from "@/features/survei/components/question-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { requireUser } from "@/lib/auth"
 import { SISTEM } from "@/features/survei/form-fields"
 import { CONSENT_TEXT, QUESTION_TYPE_LABEL } from "@/lib/labels"
 import { prisma } from "@/lib/prisma"
-import { langkahForm, seedFormulir } from "@/features/survei/survei.service"
+import { langkahForm, PILIH_Q, seedFormulir } from "@/features/survei/survei.service"
+import { QuestionDirectory } from "./question-directory"
+import { QuestionEditor } from "./question-editor"
+import "./questions.css"
 import { flat, type SearchParams } from "@/lib/search-params"
 
 /** Langkah tetap di akhir formulir, tidak bisa diatur dari halaman ini. */
@@ -24,10 +27,16 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   await seedFormulir()
   const f = await flat(searchParams)
   const [rows, categories, steps] = await Promise.all([
-    prisma.surveyQuestion.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], include: { _count: { select: { answers: true } } } }),
+    prisma.surveyQuestion.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { ...PILIH_Q, _count: { select: { answers: true } } } }),
     prisma.category.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     langkahForm(),
   ])
+  if (!f.langkah && f.kelola !== "1") {
+    const scales = await prisma.businessScale.findMany({
+      where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, name: true, description: true },
+    })
+    return <QuestionDirectory questions={rows} steps={steps} categories={categories} scales={scales} />
+  }
   const nama = new Map(categories.map((k) => [k.id, k.name]))
   const survei = steps.find((s) => s.key === "SURVEI")!.id
   // Sama dengan formulir: pertanyaan tanpa langkah (atau langkahnya sudah tidak ada) ikut langkah Survei.
@@ -67,15 +76,9 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               <ActionButton variant="ghost" size="icon-lg" aria-label={`Turunkan ${q.label}`} title="Geser ke bawah" disabled={i === daftar.length - 1} action={moveQuestion.bind(null, q.id, 1)} success="Urutan diubah."><ArrowDown /></ActionButton>
             </>
           )}
-          {s ? (
-            <SystemFieldDialog steps={steps} bisaWajib={!!s.bisaWajib} value={{ id: q.id, label: q.label, hint: q.hint ?? "", stepId: milik(q), required: q.required }}>
-              <Button variant="outline" aria-label={`Ubah ${q.label}`}><Pencil />Ubah</Button>
-            </SystemFieldDialog>
-          ) : (
-            <QuestionDialog categories={categories} steps={steps} terkunci={q._count.answers > 0} value={{ id: q.id, label: q.label, hint: q.hint ?? "", type: q.type, options: q.options, required: q.required, categoryIds: q.categoryIds, isActive: q.isActive, stepId: milik(q) }}>
-              <Button variant="outline" aria-label={`Ubah ${q.label}`}><Pencil />Ubah</Button>
-            </QuestionDialog>
-          )}
+          <QuestionEditor question={q} stepId={milik(q)} categories={categories} steps={steps}>
+            <Button variant="outline" aria-label={`Ubah ${q.label}`}><Pencil />Ubah</Button>
+          </QuestionEditor>
           {sembunyi
             ? <ActionButton variant="outline" aria-label={`Pulihkan ${q.label}`} action={setQuestionActive.bind(null, q.id, true)} success="Isian tampil lagi di formulir."><Eye />Pulihkan</ActionButton>
             : !s?.kunci && (
@@ -97,7 +100,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
 
   return (
     <>
-      <PageHeader title="Pertanyaan survei" text="Atur isi formulir pendataan. Perubahan langsung berlaku di formulir HP dan komputer.">
+      <PageHeader title="Kelola bagian dan urutan" text="Atur urutan bagian, pindahkan pertanyaan, atau sembunyikan isian dari formulir petugas.">
+        <Button asChild size="lg" variant="outline"><Link href="/admin/pertanyaan">Kembali ke daftar pertanyaan</Link></Button>
         <FormStepDialog><Button size="lg" variant="outline"><Plus />Tambah langkah</Button></FormStepDialog>
         <QuestionDialog categories={categories} steps={steps} stepId={dipilih?.id}><Button size="lg"><Plus />Tambah pertanyaan</Button></QuestionDialog>
       </PageHeader>

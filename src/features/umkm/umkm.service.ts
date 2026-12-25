@@ -97,7 +97,11 @@ export async function writeProduct(tx: Prisma.TransactionClient, umkmId: string,
 
 /** Hapus file yang tidak lagi dirujuk data mana pun. */
 export async function cleanupImages(keysLama: string[]) {
+  const site = await prisma.siteSetting.findUnique({ where: { key: "site" }, select: { value: true } })
+  const siteVal = (site?.value as { aboutPhotoKey?: string; heroPhotoKey?: string } | null) ?? {}
+  const sitePhotos = new Set([siteVal.aboutPhotoKey, siteVal.heroPhotoKey].filter(Boolean))
   for (const key of new Set(keysLama)) {
+    if (!key || sitePhotos.has(key)) continue
     const [a, b, c] = await Promise.all([
       prisma.businessImage.count({ where: { storageKey: key } }),
       prisma.productImage.count({ where: { storageKey: key } }),
@@ -278,6 +282,7 @@ export function adminWhere(user: Actor, f: Filter): Prisma.UmkmWhereInput {
       { deletedAt: f.trash === "1" && can(user, "umkm.delete") ? { not: null } : null },
       f.enumerator ? { enumeratorId: f.enumerator } : {},
       f.category ? { categoryId: f.category } : {},
+      f.featured === "1" ? { isFeatured: true } : {},
       areaWhere(f.area),
       {
         verificationStatus: pilih(f.verification, ["DRAFT", "PENDING", "REVISION", "VERIFIED", "REJECTED"]),

@@ -5,7 +5,7 @@ import sharp from "sharp"
 import { ConflictError } from "../src/lib/errors"
 import { DEFAULT_ADMIN_KKN, can, canAddProduct, canEditUmkm, needsProductReview, type Actor } from "../src/lib/permissions"
 import { tujuanMasuk } from "../src/lib/format"
-import { getLoginLockUntil, LOGIN_LOCK_MINUTES, MAX_LOGIN_FAILURES } from "../src/lib/login-lock"
+import { getLockedStaff, getLoginLockUntil, LOGIN_LOCK_MINUTES, MAX_LOGIN_FAILURES } from "../src/lib/login-lock"
 import { prisma } from "../src/lib/prisma"
 import { DEFAULT_SETTINGS } from "../src/features/pengaturan/pengaturan.schema"
 import { readLocalImage, saveImage } from "../src/lib/storage"
@@ -74,6 +74,21 @@ test("blokir login berakhir saat jumlah percobaan gagal dalam jendela turun di b
   assert.equal(await getLoginLockUntil("lain@example.test", now), null)
 })
 
+test("membuka akses petugas mempertahankan audit dan mulai menghitung kegagalan baru", async () => {
+  const now = Date.now()
+  const failures = (email: string, time: number) => Array.from({ length: MAX_LOGIN_FAILURES }, () => ({
+    action: "LOGIN_FAILED", entityType: "User", entityId: email, createdAt: new Date(time),
+  }))
+  await prisma.auditLog.createMany({ data: [...failures("a", now - 3000), ...failures("c", now - 3000)] })
+  assert.deepEqual((await getLockedStaff(now)).map(u => u.id), [kkn.id])
+  await prisma.auditLog.create({ data: { action: "LOGIN_UNLOCK", entityType: "User", entityId: "a", userId: bos.id, createdAt: new Date(now - 2000) } })
+  assert.equal(await getLoginLockUntil("a", now), null)
+  assert.deepEqual(await getLockedStaff(now), [])
+  await prisma.auditLog.createMany({ data: failures("a", now - 1000) })
+  assert.ok(await getLoginLockUntil("a", now))
+  assert.equal(await prisma.auditLog.count({ where: { action: "LOGIN_FAILED", entityId: "a" } }), MAX_LOGIN_FAILURES * 2)
+})
+
 test("draft cukup nama usaha; pengiriman menolak data belum lengkap; NIB tidak wajib", async () => {
   const id = key()
   await saveUmkm(kkn, id, { ...EMPTY_UMKM, businessName: "Baru" }, 0, key())
@@ -133,6 +148,19 @@ test("alur verifikasi: revisi wajib beralasan, verified tidak otomatis terbit, r
   await hideUmkm(bos, id, "Diminta pemilik")
   assert.equal((await listPublic({}, 1)).total, 0)
   assert.equal(await prisma.verificationLog.count({ where: { umkmId: id } }), 6)
+})
+
+test("filter sedang buka mengikuti hari dan batas jam WIB sebelum paginasi", async () => {
+  const malam = await sampaiTerbit(isi({ openDays: ["Senin"], openTime: "20:00", closeTime: "02:00" }))
+  const pagi = await sampaiTerbit(isi({ openDays: ["Selasa"], openTime: "01:00", closeTime: "09:00" }))
+  await sampaiTerbit(isi({ openDays: ["Selasa"] }))
+  const cari = (jam: string, page = 1) => listPublic({ status: "open" }, page, 1, new Date(jam + "+07:00"))
+  assert.equal((await cari("2026-12-21T20:00")).items[0].id, malam.id)
+  const lewatTengahMalam = await cari("2026-12-22T01:00")
+  assert.equal(lewatTengahMalam.total, 2)
+  assert.notEqual(lewatTengahMalam.items[0].id, (await cari("2026-12-22T01:00", 2)).items[0].id)
+  assert.equal((await cari("2026-12-22T02:00")).items[0].id, pagi.id)
+  assert.equal((await cari("2026-12-22T09:00")).total, 0)
 })
 
 test("data privat tidak pernah keluar walau semua persetujuan diberikan", async () => {

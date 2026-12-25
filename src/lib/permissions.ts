@@ -61,6 +61,12 @@ export function canEditUmkm(user: Actor, u: Record_): boolean {
   )
 }
 
+/** Mengatur banner halaman profil publik: pengedit data, verifikator, atau pengelola publikasi. */
+export function canEditBanner(user: Actor, u: Record_): boolean {
+  if (u.deletedAt) return false
+  return canEditUmkm(user, u) || can(user, "umkm.verify") || can(user, "umkm.publish")
+}
+
 /**
  * Menambah produk yang terlupa. Petugas boleh menambah produk ke data miliknya walau sudah dikirim atau diverifikasi.
  * Produk baru di UMKM yang sudah tayang menunggu persetujuan (lihat needsProductReview).

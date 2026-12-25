@@ -7,7 +7,7 @@ import { run, type Result } from "@/lib/action"
 import { audit } from "@/lib/audit"
 import { authorize, getCurrentUser, signIn, signOut } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
-import { getLoginLockUntil, loginEmailSchema, MAX_LOGIN_FAILURES } from "@/lib/login-lock"
+import { getLoginLockConfig, getLoginLockUntil, loginEmailSchema } from "@/lib/login-lock"
 import { prisma } from "@/lib/prisma"
 import { allow } from "@/lib/rate-limit"
 import { tujuanMasuk } from "@/lib/format"
@@ -19,9 +19,9 @@ export type LoginState =
 
 async function loginLockState(email: string): Promise<Extract<LoginState, { status: "locked" }> | null> {
   const checkedAt = Date.now()
-  const until = await getLoginLockUntil(email, checkedAt)
+  const [until, cfg] = await Promise.all([getLoginLockUntil(email, checkedAt), getLoginLockConfig()])
   if (until === null) return null
-  return { status: "locked", email, checkedAt, remainingMs: until - checkedAt, maxFailures: MAX_LOGIN_FAILURES }
+  return { status: "locked", email, checkedAt, remainingMs: until - checkedAt, maxFailures: cfg.maxFailures }
 }
 
 export async function login(_: LoginState, form: FormData): Promise<LoginState> {

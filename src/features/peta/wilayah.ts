@@ -49,12 +49,12 @@ export function dalamBatas(lat: number, lng: number): boolean {
  * dari globals.css (dibaca saat peta dibuat), jadi ikut berubah bila palet diganti.
  */
 export const GAYA_PETA = {
-  /** Penutup area di luar kelurahan. Kepekatan 1 berarti area luar tidak terlihat sama sekali. */
-  luar: { warna: "--muted", kepekatan: 1 },
+  /** Penutup area di luar kelurahan (disamarkan di atas lapisan blur). */
+  luar: { warna: "--muted", kepekatan: 0.64 },
   /** Garis batas kelurahan. */
   batas: { warna: "--biru", tebal: 2.5, putus: "" },
   /** Seberapa jauh peta boleh digeser keluar batas, dalam pecahan lebar wilayah. */
-  ruangGeser: 0.15,
+  ruangGeser: 0.05,
   /** Zoom terdekat. Zoom terjauh otomatis: seluruh kelurahan pas di layar. */
   zoomMaks: 19,
 } as const

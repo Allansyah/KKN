@@ -30,7 +30,7 @@ export function ReviewStep({ categories, scales, questions, goTo, survei = false
     ["Status NIB", LEGAL_LABEL[d.nibStatus], false],
     ["Produk", d.products.map((p) => `${p.name || "(tanpa nama)"}${p.price ? ` (${rupiah(p.price)})` : ""}`).join(", "), c.PROFILE],
     ["Media sosial", keys(PLATFORM_LABEL).filter((p) => d.social[p]).map((p) => PLATFORM_LABEL[p]).join(", "), c.PROFILE && c.SOCIAL_LINKS],
-    ["Foto usaha", `${d.images.length} foto`, c.PROFILE && c.BUSINESS_PHOTO],
+    ["Foto usaha", `${d.images.filter((i) => i.imageType !== "BANNER").length} foto`, c.PROFILE && c.BUSINESS_PHOTO],
     ["Foto produk", `${d.products.reduce((n, p) => n + p.images.length, 0)} foto`, c.PROFILE && c.PRODUCT_PHOTO],
     ["Skala usaha", scales.find((k) => k.id === d.scaleId)?.name ?? "", false],
     ["Bisa dipasarkan online", d.onlineReady ? ONLINE_READY_LABEL[d.onlineReady] : "", false],

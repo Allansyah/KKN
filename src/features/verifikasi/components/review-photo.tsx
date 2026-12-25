@@ -7,13 +7,13 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 export function ReviewPhoto({ url, caption, shared }: { url: string; caption: string; shared: boolean }) {
   return <Dialog>
     <DialogTrigger asChild>
-      <button type="button" aria-label={`Perbesar foto: ${caption}`} className="group block w-full overflow-hidden rounded-lg border bg-card text-left">
-        <span className="relative block aspect-4/3 overflow-hidden">
-          <Image src={url} alt="" fill sizes="(min-width: 768px) 220px, 40vw" className="object-cover" />
-          <span className={`absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-semibold ${shared ? "bg-green-100 text-green-900" : "bg-slate-100 text-slate-800"}`}>{shared ? "Publik" : "Internal"}</span>
-          <ZoomIn aria-hidden className="absolute right-2 bottom-2 size-6 rounded bg-black/60 p-1 text-white" />
+      <button type="button" aria-label={`Perbesar foto: ${caption}`} className="review-photo">
+        <span className="review-thumbnail">
+          <Image src={url} alt="" fill sizes="(min-width: 1024px) 220px, 45vw" className="object-cover" />
+          <span className="review-photo-status" data-shared={shared}>{shared ? "Publik" : "Internal"}</span>
+          <span className="review-zoom"><ZoomIn aria-hidden size={16} /></span>
         </span>
-        <span className="block p-2 text-xs font-medium">{caption}</span>
+        <span className="review-caption">{caption}</span>
       </button>
     </DialogTrigger>
     <DialogContent aria-describedby={undefined} className="max-h-[94dvh] sm:max-w-4xl">

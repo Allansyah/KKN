@@ -1,0 +1,528 @@
+/* Halaman Admin Pengaturan Sistem - selaras dengan AdminShell */
+
+.stg-page {
+  display: grid;
+  gap: 18px;
+  max-width: 1536px;
+  margin-inline: auto;
+  font: 400 14px/1.45 var(--admin-body), system-ui, sans-serif;
+  color: #1a1b1f;
+}
+
+/* Header */
+.stg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.stg-head h1 {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 28px;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  color: #1a1b1f;
+}
+
+.stg-head p {
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--adm-muted);
+}
+
+.stg-btn-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--adm-blue);
+  background: var(--adm-blue);
+  color: #ffffff;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px #00255524;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.stg-btn-save:hover:not(:disabled) {
+  background: #002555;
+  border-color: #002555;
+}
+
+.stg-btn-save:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* Kartu Seksi Pengaturan */
+.stg-card {
+  background: #ffffff;
+  border: 1px solid var(--adm-line);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px #1217260a;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stg-card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.stg-card-head h2 {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #1a1b1f;
+}
+
+.stg-card-head p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--adm-muted);
+}
+
+.stg-btn-link-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--adm-line);
+  background: #ffffff;
+  color: var(--adm-blue);
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.stg-btn-link-outline:hover {
+  border-color: var(--adm-blue);
+  background: #f4f7fc;
+  color: #002555;
+}
+
+/* Grid Form 2 Kolom */
+.stg-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+
+.stg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stg-field.is-full {
+  grid-column: 1 / -1;
+}
+
+.stg-label {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--adm-muted);
+}
+
+.stg-input,
+.stg-select,
+.stg-textarea {
+  width: 100%;
+  border-radius: 11px;
+  border: 1px solid var(--adm-line);
+  background-color: #ffffff;
+  color: #1a1b1f;
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.stg-input,
+.stg-select {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
+.stg-select {
+  appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' fill='none' stroke='%2343474f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.stg-textarea {
+  padding: 10px 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.stg-input:focus,
+.stg-select:focus,
+.stg-textarea:focus {
+  border-color: var(--adm-blue);
+  box-shadow: 0 0 0 3px rgba(41, 97, 153, 0.12);
+}
+
+/* Kartu Pemilih Media (Gambar Sampul Utama & Banner Tambahan) */
+.stg-media-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 12px;
+  border: 1px solid #d5d8e2;
+  background: #f8f9fc;
+  padding: 10px 12px;
+  min-height: 66px;
+}
+
+.stg-media-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.stg-media-thumb {
+  position: relative;
+  width: 72px;
+  height: 46px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d5d8e2;
+  background: #002555;
+  flex-shrink: 0;
+}
+
+.stg-media-thumb img {
+  object-fit: cover;
+}
+
+.stg-media-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.stg-media-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stg-media-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1b1f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stg-media-spec {
+  font-size: 11.5px;
+  color: var(--adm-muted);
+  white-space: nowrap;
+}
+
+.stg-media-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stg-btn-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 31px;
+  border-radius: 8px;
+  border: 1px solid var(--adm-line);
+  background: #ffffff;
+  color: #1a1b1f;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.stg-btn-upload:hover:not(:disabled) {
+  border-color: var(--adm-blue);
+  color: #002555;
+  background: #f4f7fc;
+}
+
+.stg-btn-upload:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Daftar Toggle Switch */
+.stg-toggle-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.stg-toggle-list.has-top-border {
+  border-top: 1px solid #e6e8f0;
+  padding-top: 4px;
+}
+
+.stg-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e6e8f0;
+}
+
+.stg-toggle-row:first-child {
+  padding-top: 8px;
+}
+
+.stg-toggle-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.stg-toggle-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stg-toggle-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1b1f;
+}
+
+.stg-toggle-desc {
+  font-size: 12px;
+  color: var(--adm-muted);
+}
+
+.stg-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 0;
+  background: #cbd5e1;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms ease;
+}
+
+.stg-switch[aria-checked="true"] {
+  background: var(--adm-blue);
+}
+
+.stg-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stg-switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+
+.stg-switch:focus-visible {
+  outline: 2px solid var(--adm-blue);
+  outline-offset: 2px;
+}
+
+.stg-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--adm-line);
+  background: #ffffff;
+  color: #1a1b1f;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.stg-btn-outline:hover:not(:disabled) {
+  border-color: var(--adm-blue);
+  color: #002555;
+  background: #f4f7fc;
+}
+
+.stg-btn-outline:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Kartu Tindakan Pemeliharaan Sesi (Merah) */
+.stg-danger-card {
+  background: #fff8f8;
+  border: 1px solid #e6a8a8;
+  border-radius: 16px;
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.stg-danger-copy h2 {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 15.5px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #ba1a1a;
+}
+
+.stg-danger-copy p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--adm-muted);
+}
+
+.stg-danger-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stg-btn-danger-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid #efb4b4;
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.stg-btn-danger-soft:hover:not(:disabled) {
+  background: #fecaca;
+  border-color: #dc2626;
+  color: #991b1b;
+}
+
+.stg-btn-danger-soft:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Dialog Konfirmasi Pemeliharaan */
+.stg-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.stg-confirm-dialog {
+  width: min(420px, 100%);
+  background: #ffffff;
+  border: 1px solid var(--adm-line);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stg-confirm-dialog h3 {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1b1f;
+}
+
+.stg-confirm-dialog p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--adm-muted);
+}
+
+.stg-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .stg-head h1 {
+    font-size: 24px;
+  }
+
+  .stg-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .stg-card,
+  .stg-danger-card {
+    padding: 16px;
+  }
+
+  .stg-input,
+  .stg-select,
+  .stg-textarea {
+    font-size: 15px;
+  }
+}

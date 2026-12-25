@@ -8,7 +8,13 @@ const gagal = (error: string, status: number) => Response.json({ error }, { stat
 export async function POST(req: Request) {
   const user = await getCurrentUser()
   if (!user) return gagal("Sesi berakhir. Silakan masuk kembali.", 401)
-  if (!can(user, "umkm.create") && !can(user, "umkm.editAll")) return gagal("Tidak punya hak akses.", 403)
+  if (
+    !can(user, "umkm.create") &&
+    !can(user, "umkm.editAll") &&
+    !can(user, "umkm.verify") &&
+    !can(user, "umkm.publish") &&
+    !can(user, "settings.manage")
+  ) return gagal("Tidak punya hak akses.", 403)
   if (!allow(`foto:${user.id}`, 60, 5 * 60_000)) return gagal("Terlalu banyak unggahan. Tunggu beberapa menit.", 429)
   if (Number(req.headers.get("content-length") ?? 0) > MAX_UPLOAD + 10_000) return gagal("Ukuran foto maksimal 8 MB.", 413)
   const file = (await req.formData().catch(() => null))?.get("file")

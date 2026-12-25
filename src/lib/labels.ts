@@ -14,6 +14,7 @@ export const LEGAL_LABEL = {
 export const IMAGE_TYPE_LABEL = {
   MAIN: "Foto utama usaha", STOREFRONT: "Foto tempat usaha", PRODUCT: "Foto produk",
   PACKAGING: "Foto kemasan", PRODUCTION: "Foto proses produksi", OTHER: "Foto pendukung lainnya",
+  BANNER: "Banner profil",
 } as const
 export const KIND_LABEL = { PRODUCT: "Produk", SERVICE: "Jasa" } as const
 export const AVAILABILITY_LABEL = { AVAILABLE: "Tersedia", OUT_OF_STOCK: "Sedang habis" } as const
@@ -51,16 +52,17 @@ export const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Ming
 export const PAYMENTS = ["Tunai", "QRIS", "Transfer bank", "E-wallet", "COD"]
 
 export const AUDIT_LABEL: Record<string, string> = {
-  LOGIN: "Login", LOGOUT: "Logout", LOGIN_FAILED: "Login gagal",
+  RW_SAVE: "Ubah keterangan RW",
+  LOGIN: "Login", LOGOUT: "Logout", LOGIN_FAILED: "Login gagal", LOGIN_UNLOCK: "Kunci akses petugas dibuka",
   UMKM_CREATE: "Membuat UMKM", UMKM_UPDATE: "Mengubah UMKM", UMKM_DELETE: "Menghapus UMKM",
-  UMKM_RESTORE: "Memulihkan UMKM", UMKM_ASSIGN: "Mengganti petugas", VERIFICATION: "Status verifikasi",
+  UMKM_RESTORE: "Memulihkan UMKM", UMKM_ASSIGN: "Mengganti petugas", UMKM_BANNER: "Memperbarui banner profil", VERIFICATION: "Status verifikasi",
   PUBLICATION: "Status publikasi", FEATURE: "Usaha unggulan", ASSISTANCE: "Status pendampingan",
   PRODUCT_SAVE: "Menyimpan produk", PRODUCT_DELETE: "Menghapus produk",
   CATEGORY_SAVE: "Menyimpan kategori", CATEGORY_DELETE: "Menghapus kategori",
   USER_CREATE: "Membuat akun", USER_UPDATE: "Mengubah akun", USER_PASSWORD: "Mengganti kata sandi",
-  ROLE_PERMISSIONS: "Mengubah izin role", ROLE_SAVE: "Menyimpan role", ROLE_DELETE: "Menghapus role",
+  ROLE_PERMISSIONS: "Mengubah izin role", ROLE_SAVE: "Menyimpan role", ROLE_DELETE: "Menghapus role", SESSION_REVOKE_ALL: "Mengakhiri semua sesi",
   SCALE_SAVE: "Menyimpan skala usaha", SCALE_DELETE: "Menghapus skala usaha",
-  QUESTION_SAVE: "Menyimpan pertanyaan survei", QUESTION_DELETE: "Menghapus pertanyaan survei", STEP_SAVE: "Menyimpan langkah formulir", STEP_DELETE: "Menghapus langkah formulir", PRODUCT_APPROVE: "Menyetujui produk", SETTINGS_UPDATE: "Mengubah pengaturan", EXPORT: "Ekspor data",
+  QUESTION_SAVE: "Menyimpan pertanyaan survei", QUESTION_DELETE: "Menghapus pertanyaan survei", STEP_SAVE: "Menyimpan langkah formulir", STEP_DELETE: "Menghapus langkah formulir", PRODUCT_APPROVE: "Menyetujui produk", SETTINGS_UPDATE: "Mengubah pengaturan", EXPORT: "Ekspor data", MAP_CACHE_REFRESH: "Memperbarui cache peta",
 }
 
 export function keys<T extends object>(o: T) {

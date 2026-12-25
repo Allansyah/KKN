@@ -66,6 +66,7 @@ export const ISIAN_SISTEM: IsianSistem[] = [
 
   ...keys(PLATFORM_LABEL).map((p): IsianSistem => ({ key: `social.${p}`, step: "MEDSOS", label: PLATFORM_LABEL[p], hint: p === "INSTAGRAM" ? "Isi yang ada saja. Salin tautannya dari tombol Bagikan di aplikasi pemilik." : undefined, jenis: "Tautan", bisaWajib: true })),
 
+  { key: "foto.BANNER", step: "FOTO", label: "Banner halaman profil", hint: "Foto lanskap lebar (misalnya 1600 × 600 px) untuk latar atas halaman profil & sampul kartu UMKM. Opsional dan bisa diganti kapan saja.", jenis: "Foto", bisaWajib: true, penuh: true },
   foto("STOREFRONT"), foto("PRODUCT", "Foto per produk diisi di langkah Produk."), foto("PACKAGING"), foto("PRODUCTION", "Hanya bila pemilik bersedia."), foto("OTHER"),
 
   { key: "challenges", step: "SURVEI", label: "Kendala utama usaha", jenis: "Teks panjang", bisaWajib: true, penuh: true },

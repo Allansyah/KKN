@@ -44,6 +44,7 @@ async function siapkan(): Promise<Keadaan> {
     tahap: "isi", id,
     survei: {
       ada: false, user: bekal.user, petugas: bekal.user.name, categories: bekal.categories,
+      verificationStatus: "DRAFT",
       // Bekal dari versi sebelumnya belum membawa skala, pertanyaan, dan langkah.
       scales: bekal.scales ?? [], questions: bekal.questions ?? [], steps: bekal.steps ?? [], initial: EMPTY_UMKM, bisaKirim: true, revisionNote: null,
       revision: draft?.baseRevision ?? 0, lastClientKey: draft?.clientKey ?? null,
