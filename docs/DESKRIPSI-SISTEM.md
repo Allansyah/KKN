@@ -54,7 +54,7 @@ Padanan konsep Laravel:
 | Service class | `src/features/<fitur>/<fitur>.service.ts` |
 | Model Eloquent + migration | `prisma/schema.prisma` + `prisma/migrations/` |
 | Seeder | `prisma/seed.ts`, `prisma/seed-demo.ts` |
-| Middleware auth / Gate / Policy | `requireUser()` dan `authorize()` di tiap halaman/aksi, aturan di `src/lib/permissions.ts` |
+| Middleware auth / Gate / Policy | `requireUser()` dan `authorize()` di tiap halaman/aksi, aturan di `src/lib/permissions.ts`. `src/proxy.ts` hanya mengalihkan cepat ke /login |
 | FormRequest validation | Skema Zod di `src/features/<fitur>/<fitur>.schema.ts` (dipakai browser dan server) |
 | Layout Blade (`@extends`) | `layout.tsx` di folder |
 | Folder `(public)` | Route group: mengelompokkan tanpa menambah segmen URL |
@@ -553,6 +553,7 @@ Aturan 1 sampai 3 **dijaga otomatis oleh ESLint** (`eslint.config.mjs`). Melangg
     │   ├── layout/            navbar publik, sidebar admin, logo, menu
     │   └── list-tools.tsx     filter, paginasi, keadaan kosong
     │
+    ├── proxy.ts               pengalihan cepat /admin/* ke /login bila tidak ada cookie sesi (bukan penjaga keamanan)
     └── lib/                   INFRASTRUKTUR, tanpa logika bisnis
         ├── prisma.ts          koneksi database
         ├── auth.ts            login, sesi, requireUser(), authorize()
@@ -626,7 +627,7 @@ Hampir semua fitur mengikuti pola ini.
 | **`searchParams` dan `params`** | Berupa **Promise** di Next 16. Ditunggu dengan `await`, lalu dibaca dengan `flat()` dari `lib/search-params.ts` |
 | **`layout.tsx` / `loading.tsx` / `error.tsx`** | Kerangka bersama / tampilan saat memuat / tampilan saat galat untuk satu folder route |
 | **Route group `(public)`** | Folder dalam kurung tidak menjadi bagian URL. Dipakai untuk memberi layout publik |
-| **Middleware** | Tidak dipakai (di Next 16 namanya `proxy.ts`). Login dicek di setiap halaman dengan `requireUser()` dan di setiap aksi dengan `authorize()` |
+| **Proxy** (dulu Middleware) | `src/proxy.ts` berjalan sebelum halaman `/admin/*` dirender. Tanpa cookie sesi, pengguna langsung diarahkan ke `/login?ke=<halaman>` dan kembali ke halaman itu setelah masuk. Proxy hanya melihat cookie, tidak membaca database, jadi **bukan** penjaga keamanan: penjagaan sebenarnya tetap `requireUser()` di halaman dan `authorize()` di setiap aksi. `/survei` sengaja tidak disaring agar isian offline tetap aman saat sesi habis |
 | **Peta Leaflet** | Hanya jalan di browser, jadi dimuat dengan `dynamic(..., { ssr: false })` di `features/peta/components/map.tsx` |
 | **Cache** | Dimatikan. Halaman selalu membaca database, supaya pencabutan persetujuan langsung berlaku |
 

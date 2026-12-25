@@ -38,6 +38,10 @@ export function waLink(phone: string, produk?: string): string {
 export const wilayah = (rw?: string | null, rt?: string | null) =>
   [rt && `RT ${rt}`, rw && `RW ${rw}`].filter(Boolean).join(" / ")
 
-/** Tujuan setelah masuk. Hanya mode survei yang diizinkan, supaya tautan login tidak bisa mengarah ke situs lain. */
+/**
+ * Tujuan setelah masuk: mode survei, atau halaman dashboard yang tadi dibuka (dari src/proxy.ts).
+ * Hanya huruf, angka, dan tanda tertentu yang diizinkan, supaya tautan login tidak bisa mengarah ke situs lain.
+ */
 export const tujuanMasuk = (ke: unknown) =>
-  typeof ke === "string" && /^\/survei(\/isi\?id=[0-9a-f-]{36})?$/.test(ke) ? ke : "/admin/dashboard"
+  typeof ke === "string" && (/^\/survei(\/isi\?id=[0-9a-f-]{36})?$/.test(ke) || /^\/admin(\/[\w-]+)*(\?[\w=&%.+-]*)?$/.test(ke))
+    ? ke : "/admin/dashboard"

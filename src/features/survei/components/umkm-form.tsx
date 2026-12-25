@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, Loader2, Save, Send, Smartphone } from "lucide-react"
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, FlaskConical, ListChecks, Loader2, Save, Send, Smartphone } from "lucide-react"
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { cn } from "cn"
@@ -169,6 +169,7 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
                 <SyncLine sync={sync} lokal="Tersimpan di browser ini" />
               </div>
               <div className="flex flex-wrap gap-2">
+                {ISI_UJI_AKTIF && bisaKirim && <IsiUji categories={categories} scales={scales} questions={questions} />}
                 <Button type="button" size="lg" variant="outline" disabled={sync.status === "saving" || sync.status === "conflict"} onClick={simpan}><Save />{bisaKirim ? "Simpan draft" : "Simpan"}</Button>
                 {bisaKirim
                   ? <Button type="button" size="lg" disabled={mengirim} onClick={kirim}>{mengirim ? <Loader2 className="animate-spin" /> : <Send />}Kirim verifikasi</Button>
@@ -233,7 +234,22 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
               {langkah.map((l, i) => <span key={l.id} className={cn("h-1 min-w-0 flex-1 rounded-full", i <= step ? "bg-(--survey-blue-soft)" : "bg-white/20")} />)}
             </div>
           </div>
-        </header>
+          <div className="mt-3 flex gap-1 lg:hidden" aria-hidden>
+            {langkah.map((l, i) => <span key={l.id} className={cn("h-1 flex-1 rounded-full", i <= step ? "bg-biru" : "bg-border")} />)}
+          </div>
+          <nav aria-label="Langkah formulir" className="mt-2 hidden gap-1 lg:flex">
+            {langkah.map((l, i) => (
+              <button
+                key={l.id} type="button" onClick={() => buka(i)} aria-current={i === step ? "step" : undefined}
+                className={cn("min-h-11 flex-1 border-t-4 px-1 text-xs whitespace-nowrap focus-visible:ring-[3px] focus-visible:ring-ring",
+                  i === step ? "border-biru font-semibold text-biru" : i < step ? "border-cyan" : "border-border text-muted-foreground")}
+              >{l.name}</button>
+            ))}
+          </nav>
+          {sync.status !== "offline" && <SyncDetail sync={sync} id={id} survei={survei} />}
+          {ISI_UJI_AKTIF && bisaKirim && <div className="mt-2"><IsiUji categories={categories} scales={scales} questions={questions} /></div>}
+        </div>
+        {sync.status === "offline" && <SyncDetail sync={sync} id={id} survei={survei} />}
 
         <section className="mx-auto w-full max-w-[30rem] space-y-4 px-4 pt-6">
           <SyncDetail sync={sync} id={id} survei={survei} />
@@ -259,7 +275,38 @@ export function UmkmForm({ id, userId, petugas, initial, revision, lastClientKey
   )
 }
 
+<<<<<<< HEAD
 function JudulUsaha({ survei = false }: { survei?: boolean }) {
+=======
+/** Tombol uji tampil saat `npm run dev`, atau di build produksi bila NEXT_PUBLIC_ISI_UJI="1". */
+const ISI_UJI_AKTIF = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ISI_UJI === "1"
+
+/** KHUSUS PENGUJIAN: mengisi semua isian dengan data dan foto acak. Tidak tampil di build produksi. */
+function IsiUji({ categories, scales, questions }: { categories: { id: string; name: string }[]; scales: Skala[]; questions: SurveyQ[] }) {
+  const form = useFormContext<Values>()
+  const [sibuk, setSibuk] = useState(false)
+  async function isi() {
+    setSibuk(true)
+    try {
+      const { buatIsianUji } = await import("@/features/survei/isi-uji")
+      const v = await buatIsianUji({ categories, scales, questions })
+      for (const k of keys(v)) form.setValue(k, v[k] as never, { shouldDirty: true, shouldValidate: true })
+      toast.success(`Terisi data uji: ${v.businessName}. Klik lagi untuk data lain.`)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setSibuk(false)
+    }
+  }
+  return (
+    <Button type="button" size="lg" variant="outline" className="border-dashed border-amber-600 text-amber-900" disabled={sibuk} onClick={isi}>
+      {sibuk ? <Loader2 className="animate-spin" /> : <FlaskConical />}Isi data uji
+    </Button>
+  )
+}
+
+function JudulUsaha() {
+>>>>>>> b72a796 (feat: update survei and system documentation)
   const nama = useWatch<Values>({ name: "businessName" }) as string
   return <h1 className={cn("truncate", survei ? "text-lg leading-6 font-semibold" : "text-base leading-tight font-extrabold text-navy")}>{nama || "Data UMKM baru"}</h1>
 }
