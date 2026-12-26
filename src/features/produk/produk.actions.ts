@@ -60,3 +60,18 @@ export async function deleteProductAction(id: string): Promise<Result> {
     segar()
   })
 }
+
+export async function toggleProductAvailabilityAction(id: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorize()
+    const p = await prisma.product.findFirst({ where: { id: uid.parse(id), deletedAt: null }, include: { umkm: true } })
+    if (!p || !canEditUmkm(user, p.umkm)) throw new UserError("Stok produk ini tidak dapat Anda ubah.")
+    const next = p.availability === "AVAILABLE" ? "OUT_OF_STOCK" : "AVAILABLE"
+    await prisma.$transaction([
+      prisma.product.update({ where: { id }, data: { availability: next } }),
+      prisma.umkm.update({ where: { id: p.umkmId }, data: { revision: { increment: 1 }, lastClientKey: null, updatedById: user.id } }),
+    ])
+    await audit(user.id, "PRODUCT_SAVE", "Product", id, { name: p.name, umkm: p.umkm.businessName, stok: next })
+    segar()
+  })
+}

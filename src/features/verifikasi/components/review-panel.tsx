@@ -15,6 +15,7 @@ export function ReviewPanel({ id, revision, verification, publication, canVerify
   const pending = verification === "PENDING"
   return (
     <div className="flex flex-col gap-4">
+      {pending && !canVerify && <p>Menunggu keputusan petugas verifikasi.</p>}
       {!pending && <p className="rounded-lg border bg-muted px-3 py-2 text-sm font-medium">
         {verification === "VERIFIED" ? publication === "PUBLISHED" ? "UMKM telah diverifikasi dan dipublikasikan." : "UMKM telah diverifikasi." : verification === "REVISION" ? "Permintaan revisi telah dikirim ke petugas." : "Pengajuan UMKM telah ditolak."}
       </p>}

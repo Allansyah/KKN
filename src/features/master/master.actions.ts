@@ -7,6 +7,7 @@ import { run, type Result } from "@/lib/action"
 import { audit } from "@/lib/audit"
 import { authorize } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
+import { rwOptions } from "./wilayah"
 import { slugify } from "@/lib/format"
 import { prisma } from "@/lib/prisma"
 
@@ -60,5 +61,19 @@ export async function deleteScale(id: string): Promise<Result> {
     const k = await prisma.businessScale.delete({ where: { id } })
     await audit(user.id, "SCALE_DELETE", "BusinessScale", id, { name: k.name })
     segar()
+  })
+}
+
+export async function saveRwDescription(rw: string, description: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorize("category.manage")
+    if (!rwOptions.some(option => option.value === rw)) throw new UserError("RW tidak terdaftar.")
+    const value = z.string().trim().max(200).parse(description)
+    const key = `wilayah.rw.${rw}`
+    await prisma.$transaction(async tx => {
+      await tx.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } })
+      await audit(user.id, "RW_SAVE", "SiteSetting", key, { rw }, tx)
+    })
+    revalidatePath("/admin/kategori")
   })
 }

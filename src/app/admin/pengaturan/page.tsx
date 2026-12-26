@@ -1,9 +1,16 @@
 import { SettingsForm } from "@/features/pengaturan/components/settings-form"
-import { PageHeader } from "@/components/admin/page-header"
 import { requireUser } from "@/lib/auth"
+import { imageUrl } from "@/lib/storage"
 import { getSettings } from "@/features/pengaturan/pengaturan.schema"
 
 export default async function Page() {
   await requireUser("settings.manage")
-  return <><PageHeader title="Pengaturan" text="Konten website publik dan kriteria kurasi." /><SettingsForm value={await getSettings()} /></>
+  const s = await getSettings()
+  return (
+    <SettingsForm
+      value={s}
+      initialHeroPhotoUrl={s.heroPhotoKey ? imageUrl(s.heroPhotoKey) : null}
+      initialAboutPhotoUrl={s.aboutPhotoKey ? imageUrl(s.aboutPhotoKey) : null}
+    />
+  )
 }

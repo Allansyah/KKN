@@ -65,10 +65,11 @@ const sistemSchema = z.object({
   hint: z.string().trim().max(300),
   stepId: z.uuid(),
   required: z.boolean(),
+  isActive: z.boolean().optional(),
 })
 export type SystemFieldInput = z.infer<typeof sistemSchema>
 
-/** Isian sistem: label, petunjuk, langkah, dan wajib bisa diubah. Kolom datanya tetap. */
+/** Isian sistem: label, petunjuk, langkah, wajib, dan status tampil bisa diubah. Kolom datanya tetap. */
 export async function saveSystemField(input: SystemFieldInput): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
@@ -77,16 +78,18 @@ export async function saveSystemField(input: SystemFieldInput): Promise<Result> 
     const f = lama.systemKey ? SISTEM.get(lama.systemKey) : undefined
     if (!f) throw new UserError("Ini bukan isian sistem.")
     if (!(await prisma.formStep.count({ where: { id: d.stepId } }))) throw new UserError("Langkah formulir tidak ditemukan. Muat ulang halaman.")
+    const nextActive = d.isActive === undefined ? lama.isActive : (f.kunci ? true : d.isActive)
     await prisma.surveyQuestion.update({
       where: { id: d.id },
       data: {
         label: d.label, hint: d.hint || null, stepId: d.stepId,
         // Wajib hanya bisa diubah pada isian yang memang bisa kosong; yang terkunci selalu wajib.
         required: f.bisaWajib ? d.required : !!f.wajib,
+        isActive: nextActive,
         ...(lama.stepId !== d.stepId && { sortOrder: await akhirUrutan() }),
       },
     })
-    await audit(user.id, "QUESTION_SAVE", "SurveyQuestion", d.id, { isian: f.key, label: d.label })
+    await audit(user.id, "QUESTION_SAVE", "SurveyQuestion", d.id, { isian: f.key, label: d.label, aktif: nextActive })
     segar()
   })
 }

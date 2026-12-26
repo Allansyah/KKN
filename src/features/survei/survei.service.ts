@@ -17,7 +17,7 @@ const kategoriAktif = (tambahan = "") => prisma.category.findMany({
 const skalaAktif = (tambahan = "") => prisma.businessScale.findMany({
   where: { OR: [{ isActive: true }, { id: tambahan }] }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, description: true },
 })
-const PILIH_Q = { id: true, label: true, hint: true, type: true, options: true, required: true, categoryIds: true, stepId: true, systemKey: true, isActive: true, sortOrder: true } as const
+export const PILIH_Q = { id: true, label: true, hint: true, type: true, options: true, required: true, categoryIds: true, stepId: true, systemKey: true, isActive: true, sortOrder: true } as const
 
 /**
  * Isi formulir: semua isian sistem (termasuk yang disembunyikan, supaya tidak dianggap belum ada)
@@ -86,6 +86,7 @@ export async function loadSurvey(user: Petugas, id: string) {
   if (u ? !canEditUmkm(user, u) : !can(user, "umkm.create")) return null
   return {
     ada: !!u, initial: u ? toForm(u) : EMPTY_UMKM, revision: u?.revision ?? 0, lastClientKey: u?.lastClientKey ?? null,
+    verificationStatus: u?.verificationStatus ?? "DRAFT",
     petugas: u?.enumerator.name ?? user.name, bisaKirim: !u || u.verificationStatus === "DRAFT" || u.verificationStatus === "REVISION",
     revisionNote: u?.verificationStatus === "REVISION" ? u.verificationLogs[0]?.notes ?? null : null,
     categories: await kategoriAktif(u?.categoryId ?? ""),

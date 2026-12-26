@@ -1,0 +1,651 @@
+/* Halaman Admin Pertanyaan Survei Lapangan - selaras dengan AdminShell */
+
+.qst-page {
+  display: grid;
+  gap: 18px;
+  max-width: 1536px;
+  margin-inline: auto;
+  font: 400 14px/1.45 var(--admin-body), system-ui, sans-serif;
+  color: #1a1b1f;
+}
+
+/* Header */
+.qst-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.qst-head h1 {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 28px;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  color: #1a1b1f;
+}
+
+.qst-head p {
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--adm-muted);
+}
+
+.qst-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.qst-btn-outline,
+.qst-btn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  border-radius: 12px;
+  padding: 8px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
+}
+
+.qst-btn-outline {
+  border: 1px solid var(--adm-line);
+  background: #ffffff;
+  color: #1a1b1f;
+  box-shadow: 0 1px 2px #1217260a;
+}
+
+.qst-btn-outline:hover {
+  border-color: var(--adm-blue);
+  color: #002555;
+  box-shadow: 0 2px 6px #00255514;
+}
+
+.qst-btn-add {
+  border: 1px solid var(--adm-blue);
+  background: var(--adm-blue);
+  color: #ffffff;
+  box-shadow: 0 1px 3px #00255524;
+}
+
+.qst-btn-add:hover {
+  background: #002555;
+  border-color: #002555;
+}
+
+/* KPI Grid */
+.qst-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.qst-kpi-card {
+  background: #ffffff;
+  border: 1px solid var(--adm-line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px #1217260a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.qst-kpi-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qst-kpi-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+
+.qst-kpi-value {
+  font-family: var(--admin-display), system-ui, sans-serif;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: #1a1b1f;
+  font-variant-numeric: tabular-nums;
+}
+
+.qst-kpi-note {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+
+.qst-kpi-note.is-success {
+  color: #15803d;
+}
+
+.qst-kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.qst-kpi-icon.is-blue {
+  background: #dbeafe;
+  color: #084d85;
+}
+
+.qst-kpi-icon.is-green {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.qst-kpi-icon.is-amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+/* Kartu Direktori Pertanyaan */
+.qst-card {
+  background: #ffffff;
+  border: 1px solid var(--adm-line);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px #1217260a;
+  overflow: hidden;
+}
+
+.qst-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e5e7f0;
+}
+
+.qst-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.qst-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9999px;
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  background: #eceef4;
+  color: #43474f;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.qst-tab b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #1a1b1f;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.qst-tab[aria-pressed="true"] {
+  background: #002555;
+  color: #ffffff;
+}
+
+.qst-tab[aria-pressed="true"] b {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.qst-tab:hover:not([aria-pressed="true"]) {
+  border-color: #9aa0ad;
+  color: #1a1b1f;
+}
+
+.qst-more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: #eceef4;
+  color: #43474f;
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.qst-more:hover:not([data-active="true"]) {
+  border-color: #9aa0ad;
+  color: #1a1b1f;
+}
+
+.qst-more[data-active="true"] {
+  background: #002555;
+  color: #ffffff;
+}
+
+.qst-more select {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: inherit;
+  padding: 6px 26px 6px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  max-width: 155px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  outline: none;
+}
+
+.qst-more option {
+  color: #1a1b1f;
+  background: #ffffff;
+}
+
+.qst-more svg {
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+}
+
+.qst-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(255px, 100%);
+}
+
+.qst-search svg {
+  position: absolute;
+  left: 11px;
+  color: var(--adm-muted);
+  pointer-events: none;
+}
+
+.qst-search input {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 11px;
+  border: 1px solid var(--adm-line);
+  background: #f8f9fc;
+  color: #1a1b1f;
+  padding: 6px 12px 6px 34px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.qst-search input::placeholder {
+  color: #6b707d;
+}
+
+.qst-search input:focus {
+  border-color: var(--adm-blue);
+  background: #ffffff;
+}
+
+/* Tabel Pertanyaan */
+.qst-table-scroll {
+  overflow-x: auto;
+}
+
+.qst-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.qst-table thead tr {
+  border-bottom: 1px solid #e5e7f0;
+  background: #ffffff;
+}
+
+.qst-table th {
+  padding: 12px 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-muted);
+  white-space: nowrap;
+}
+
+.qst-table th:last-child,
+.qst-table td:last-child {
+  text-align: right;
+}
+
+.qst-table tbody tr {
+  border-bottom: 1px solid #e6e8f0;
+  transition: background-color 120ms ease;
+}
+
+.qst-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.qst-table tbody tr:hover {
+  background: #f8fafd;
+}
+
+.qst-table tbody tr.is-inactive-row {
+  opacity: 0.72;
+}
+
+.qst-table td {
+  padding: 13px 18px;
+  vertical-align: middle;
+  color: #1f232b;
+}
+
+.qst-order {
+  font-weight: 700;
+  color: #002555;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qst-title-cell {
+  min-width: 240px;
+  max-width: 440px;
+}
+
+.qst-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1a1b1f;
+  line-height: 1.32;
+}
+
+.qst-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #5a606d;
+  line-height: 1.35;
+}
+
+.qst-section-cell {
+  color: var(--adm-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Lencana Tipe, Aturan, Status */
+.qst-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.qst-pill.is-neutral {
+  background: #eceef4;
+  color: #43474f;
+}
+
+.qst-pill.is-blue {
+  background: #dbeafe;
+  color: #084d85;
+}
+
+.qst-pill.is-required {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.qst-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.qst-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.qst-status.is-active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.qst-status.is-inactive {
+  background: #eeedf2;
+  color: #525763;
+}
+
+.qst-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  color: var(--adm-blue);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.qst-link-btn:hover {
+  color: #002555;
+  text-decoration: underline;
+}
+
+.qst-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid #a9c5df;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #174c78;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.qst-edit-btn:hover {
+  border-color: var(--adm-blue);
+  background: #dbeafe;
+}
+
+.qst-edit-btn:focus-visible {
+  outline: 2px solid #29619966;
+  outline-offset: 2px;
+}
+
+/* Empty State */
+.qst-empty {
+  padding: 38px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--adm-muted);
+}
+
+/* Footer & Paginasi */
+.qst-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-top: 1px solid #e5e7f0;
+  background: #f8f9fc;
+  font-size: 12px;
+  color: var(--adm-muted);
+}
+
+.qst-foot-left,
+.qst-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.qst-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qst-pager button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--adm-line);
+  background: #ffffff;
+  color: #1a1b1f;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.qst-pager button:hover:not(:disabled) {
+  border-color: var(--adm-blue);
+  background: #f4f7fc;
+}
+
+.qst-pager button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.qst-pager-idx {
+  padding-inline: 4px;
+  font-weight: 700;
+  color: #002555;
+  font-variant-numeric: tabular-nums;
+}
+
+.qst-dot-sep {
+  color: #9aa0ad;
+}
+
+/* Mobile List (< 960px) */
+.qst-mobile-list {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .qst-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .qst-table-scroll {
+    display: none;
+  }
+
+  .qst-mobile-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .qst-mitem {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e6e8f0;
+  }
+
+  .qst-mitem:last-child {
+    border-bottom: 0;
+  }
+
+  .qst-mhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .qst-mmeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .qst-mfoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  .qst-head h1 {
+    font-size: 24px;
+  }
+
+  .qst-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .qst-search {
+    width: 100%;
+  }
+
+  .qst-search input {
+    font-size: 15px;
+  }
+}

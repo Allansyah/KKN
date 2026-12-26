@@ -25,7 +25,7 @@ export function IsianSistemField({ k, label, hint, categories, scales }: {
 }) {
   switch (k) {
     case "businessName": return <TextField name="businessName" label={label} hint={hint} autoCapitalize="words" autoComplete="off" />
-    case "brand": return <TextField name="brand" label={label} hint={hint} />
+    case "brand": return <TextField name="brand" label={label} hint={hint} placeholder="Contoh: Rapi Laundry" />
     case "ownerName": return <TextField name="ownerName" label={label} hint={hint} autoCapitalize="words" autoComplete="off" />
     case "privatePhone": return <TextField name="privatePhone" label={label} hint={hint} internal type="tel" placeholder="0812..." />
     case "categoryId": return <SelectField name="categoryId" label={label} hint={hint} placeholder="Pilih kategori" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
@@ -85,6 +85,7 @@ export function IsianSistemField({ k, label, hint, categories, scales }: {
   if (k.startsWith("social.") && k.slice(7) in PLATFORM_LABEL) {
     return <TextField name={k} label={label} hint={hint} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://" />
   }
+  if (k === "foto.BANNER") return <TypedImages type="BANNER" label={label} hint={hint} max={1} wide />
   if (k.startsWith("foto.") && k.slice(5) in IMAGE_TYPE_LABEL) return <TypedImages type={k.slice(5) as keyof typeof IMAGE_TYPE_LABEL} label={label} hint={hint} />
   return null
 }
@@ -127,11 +128,11 @@ function Produk({ label, hint }: { label: string; hint?: string }) {
   )
 }
 
-function TypedImages({ type, label, hint, max }: { type: keyof typeof IMAGE_TYPE_LABEL; label: string; hint?: string; max?: number }) {
+function TypedImages({ type, label, hint, max, wide }: { type: keyof typeof IMAGE_TYPE_LABEL; label: string; hint?: string; max?: number; wide?: boolean }) {
   const { watch, setValue, getValues } = useFormContext<Values>()
   return (
     <ImageUpload
-      label={label} hint={hint} max={max} value={watch("images").filter((i) => i.imageType === type)}
+      label={label} hint={hint} max={max} wide={wide} value={watch("images").filter((i) => i.imageType === type)}
       onChange={(ubah) => {
         const semua = getValues("images")
         setValue("images", [

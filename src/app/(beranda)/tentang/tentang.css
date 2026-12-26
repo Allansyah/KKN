@@ -1,0 +1,666 @@
+/* Halaman Tentang - mengikuti sistem warna biru beranda (--ink, --link, --line, --sub, --wash) */
+
+.tentang-hero {
+  background: linear-gradient(180deg, #1b3b6f 0%, #002555 100%);
+  color: #ffffff;
+  padding-block: 40px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tentang-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: center;
+}
+
+.tentang-hero-copy {
+  grid-column: span 8 / span 8;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tentang-eyebrow-light {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  color: #8dbffd;
+}
+
+.tentang-hero-copy h1 {
+  font-size: clamp(28px, 3.8vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.tentang-hero-copy p {
+  font-size: 16px;
+  line-height: 1.62;
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 672px;
+  white-space: pre-line;
+}
+
+.tentang-hero-media {
+  grid-column: span 4 / span 4;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tentang-hero-frame {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #1b3b6f;
+  box-shadow: 0 12px 26px rgba(0, 14, 36, 0.3);
+}
+
+.tentang-hero-frame img {
+  object-fit: cover;
+}
+
+/* 2. Ringkasan Cakupan Data */
+.tentang-stats {
+  padding-block: 32px;
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+}
+
+.tentang-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tentang-stat-card {
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tentang-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: rgba(141, 191, 253, 0.4);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.tentang-stat-val {
+  font-family: var(--home-display), sans-serif;
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.2px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tentang-stat-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--sub);
+}
+
+/* 3. Alur Pendataan & Verifikasi */
+.tentang-section {
+  padding-block: 48px;
+}
+
+.tentang-section.is-tinted {
+  background: var(--wash);
+  border-block: 1px solid var(--line);
+}
+
+.tentang-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tentang-head {
+  max-width: 672px;
+}
+
+.tentang-head.is-centered {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.tentang-eyebrow {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--link);
+}
+
+.home-page .tentang-head h2 {
+  margin-top: 4px;
+  font-size: clamp(22px, 2.8vw, 28px);
+  line-height: 1.22;
+  letter-spacing: -0.2px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tentang-head p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sub);
+}
+
+.tentang-three-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tentang-step-card {
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tentang-step-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  row-gap: 12px;
+  column-gap: 10px;
+  align-items: center;
+}
+
+.tentang-step-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.tentang-step-icon.is-navy {
+  background: var(--ink);
+}
+
+.tentang-step-icon.is-blue {
+  background: var(--link);
+}
+
+.tentang-step-icon.is-green {
+  background: #15803d;
+}
+
+.tentang-step-num {
+  justify-self: end;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--link);
+}
+
+.home-page .tentang-step-head h3 {
+  grid-column: 1 / -1;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tentang-step-card p {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sub);
+}
+
+/* 4. Mitra & Kolaborasi */
+.tentang-partner-card {
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tentang-partner-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tentang-partner-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tentang-partner-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.tentang-partner-icon.is-navy {
+  color: var(--ink);
+}
+
+.tentang-partner-icon.is-blue {
+  color: var(--link);
+}
+
+.tentang-partner-icon.is-amber {
+  color: #b45309;
+}
+
+.home-page .tentang-partner-card h3 {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tentang-partner-card p {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--sub);
+}
+
+/* 5. FAQ */
+.tentang-faq-wrap {
+  max-width: 896px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tentang-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tentang-faq-item {
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 16px;
+}
+
+.tentang-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--home-display), sans-serif;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tentang-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.tentang-faq-chevron {
+  color: var(--link);
+  flex-shrink: 0;
+  transition: transform 200ms ease;
+}
+
+.tentang-faq-item[open] .tentang-faq-chevron {
+  transform: rotate(180deg);
+}
+
+.tentang-faq-item p {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sub);
+}
+
+/* 6. Akses Petugas & Jelajahi Direktori */
+.tentang-cta-section {
+  padding-block: 48px;
+  border-top: 1px solid var(--line);
+}
+
+.tentang-cta-card {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1b3b6f 0%, #002555 100%);
+  color: #ffffff;
+  padding: 32px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: center;
+}
+
+.tentang-cta-copy {
+  grid-column: span 7 / span 7;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-page .tentang-cta-copy h2 {
+  color: #ffffff;
+  font-size: clamp(20px, 2.6vw, 28px);
+  line-height: 1.24;
+  font-weight: 700;
+}
+
+.tentang-cta-copy p {
+  font-size: 14px;
+  line-height: 20px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.tentang-cta-actions {
+  grid-column: span 5 / span 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.tentang-cta-ghost,
+.tentang-cta-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding: 10px 20px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.tentang-cta-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+}
+
+.tentang-cta-ghost:hover {
+  background: rgba(255, 255, 255, 0.20);
+}
+
+.tentang-cta-solid {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.tentang-cta-solid:hover {
+  background: #8dbffd;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .tentang-three-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tentang-cta-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tentang-cta-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* Mobile (selaras dengan referensi Tentang Mobile) */
+@media (max-width: 767px) {
+  .tentang-hero {
+    padding-block: 24px;
+  }
+
+  .tentang-hero-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .tentang-eyebrow-light {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .tentang-hero-copy h1 {
+    font-size: 28px;
+    line-height: 34px;
+    letter-spacing: -0.2px;
+  }
+
+  .tentang-hero-copy p {
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  .tentang-hero-media {
+    justify-content: stretch;
+    margin-top: 4px;
+  }
+
+  .tentang-hero-frame {
+    max-width: none;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+  }
+
+  .tentang-stats {
+    padding-block: 20px;
+  }
+
+  .tentang-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tentang-stat-card.is-primary {
+    grid-column: 1 / -1;
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .tentang-stat-card.is-primary .tentang-stat-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .tentang-stat-card.is-primary .tentang-stat-val {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .tentang-stat-card:not(.is-primary) {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px;
+    gap: 6px;
+  }
+
+  .tentang-stat-card:not(.is-primary) .tentang-stat-icon {
+    width: auto;
+    height: auto;
+    background: transparent;
+    color: var(--link);
+  }
+
+  .tentang-stat-card:not(.is-primary) .tentang-stat-val {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .tentang-section {
+    padding-block: 24px;
+  }
+
+  .tentang-stack,
+  .tentang-faq-wrap {
+    gap: 14px;
+  }
+
+  .tentang-head.is-centered {
+    margin-inline: 0;
+    text-align: left;
+  }
+
+  .home-page .tentang-head h2 {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 600;
+  }
+
+  .tentang-three-grid {
+    gap: 10px;
+  }
+
+  .tentang-step-card {
+    padding: 16px;
+    gap: 8px;
+  }
+
+  .tentang-step-head {
+    grid-template-columns: auto 1fr auto;
+    row-gap: 0;
+    column-gap: 8px;
+  }
+
+  .tentang-step-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .home-page .tentang-step-head h3 {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .tentang-step-num {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .tentang-step-card p {
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+
+  .tentang-partner-card {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .tentang-partner-card > .tentang-partner-icon {
+    display: grid;
+    margin-top: 2px;
+  }
+
+  .tentang-partner-head {
+    display: block;
+  }
+
+  .tentang-partner-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .home-page .tentang-partner-card h3 {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .tentang-faq-list {
+    gap: 10px;
+  }
+
+  .tentang-faq-item {
+    padding: 14px;
+  }
+
+  .tentang-faq-item summary {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .tentang-faq-item p {
+    margin-top: 8px;
+    padding-top: 8px;
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+
+  .tentang-cta-section {
+    padding-block: 24px;
+  }
+
+  .tentang-cta-card {
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .home-page .tentang-cta-copy h2 {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .tentang-cta-copy p {
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+
+  .tentang-cta-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .tentang-cta-ghost,
+  .tentang-cta-solid {
+    width: 100%;
+  }
+}

@@ -8,11 +8,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { uploadBlob } from "@/features/survei/offline/draft"
 import { ambilFoto, fotoLokal, hapusFoto, simpanFoto } from "@/features/survei/offline/foto"
-
 export type Uploaded = { key: string; url: string; altText: string }
 
 /** Perkecil di perangkat supaya hemat kuota saat survei. Server tetap memeriksa dan mengodekan ulang. */
-async function compress(file: File): Promise<Blob> {
+export async function compress(file: File): Promise<Blob> {
   const bmp = await createImageBitmap(file)
   const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
   const c = document.createElement("canvas")
@@ -51,8 +50,8 @@ function Pratinjau({ foto, alt }: { foto: Uploaded; alt: string }) {
   )
 }
 
-export function ImageUpload({ label, hint, value, onChange, max = 8 }: {
-  label: string; hint?: string; value: Uploaded[]; max?: number
+export function ImageUpload({ label, hint, value, onChange, max = 8, wide = false }: {
+  label: string; hint?: string; value: Uploaded[]; max?: number; wide?: boolean
   /** Menerima fungsi pengubah agar unggahan paralel tidak saling menimpa. */
   onChange: (ubah: (lama: Uploaded[]) => Uploaded[]) => void
 }) {
@@ -89,10 +88,10 @@ export function ImageUpload({ label, hint, value, onChange, max = 8 }: {
     <div className="flex flex-col gap-3">
       <div><p className="text-sm font-semibold">{label}</p>{hint && <p className="text-sm text-muted-foreground">{hint}</p>}</div>
       {value.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className={wide ? "grid grid-cols-1 gap-3 sm:max-w-lg" : "grid grid-cols-2 gap-3 sm:grid-cols-3"}>
           {value.map((i, n) => (
             <li key={i.key} className="overflow-hidden rounded-lg border bg-card">
-              <div className="relative aspect-4/3 bg-accent"><Pratinjau foto={i} alt={i.altText || `${label} ${n + 1}`} /></div>
+              <div className={wide ? "relative aspect-[16/7] bg-accent" : "relative aspect-4/3 bg-accent"}><Pratinjau foto={i} alt={i.altText || `${label} ${n + 1}`} /></div>
               <Input
                 aria-label={`Keterangan ${label} ${n + 1}`} placeholder="Keterangan foto" maxLength={120} value={i.altText}
                 className="rounded-none border-x-0 shadow-none"

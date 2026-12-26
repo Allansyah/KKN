@@ -92,14 +92,20 @@ function IsiLangkah({ awal, tutup }: { awal?: FormStepInput; tutup: () => void }
 }
 
 /** Isian sistem: kolom datanya tetap, jadi yang diubah hanya tampilan, langkah, dan wajib. */
-export function SystemFieldDialog({ value, steps, bisaWajib, children }: {
-  value: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; children: React.ReactNode
+export function SystemFieldDialog({ value, steps, bisaWajib, bisaSembunyi = true, dampak, children }: {
+  value: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; bisaSembunyi?: boolean; dampak?: string; children: React.ReactNode
 }) {
-  return <Modal title="Ubah isian" trigger={children}>{(t) => <IsiSistem awal={value} steps={steps} bisaWajib={bisaWajib} tutup={t} />}</Modal>
+  return (
+    <Modal title="Ubah isian" trigger={children}>
+      {(t) => <IsiSistem awal={value} steps={steps} bisaWajib={bisaWajib} bisaSembunyi={bisaSembunyi} dampak={dampak} tutup={t} />}
+    </Modal>
+  )
 }
 
-function IsiSistem({ awal, steps, bisaWajib, tutup }: { awal: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; tutup: () => void }) {
-  const [d, setD] = useState(awal)
+function IsiSistem({ awal, steps, bisaWajib, bisaSembunyi, dampak, tutup }: {
+  awal: SystemFieldInput; steps: Langkah[]; bisaWajib: boolean; bisaSembunyi: boolean; dampak?: string; tutup: () => void
+}) {
+  const [d, setD] = useState({ ...awal, isActive: awal.isActive ?? true })
   const { sibuk, jalan } = useSave(tutup)
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jalan(() => saveSystemField(d)) }}>
@@ -113,6 +119,9 @@ function IsiSistem({ awal, steps, bisaWajib, tutup }: { awal: SystemFieldInput; 
       {bisaWajib
         ? <CheckRow label="Wajib diisi sebelum data dikirim" checked={d.required} onChange={(required) => setD({ ...d, required })} />
         : <p className="text-sm text-muted-foreground">{d.required ? "Isian ini selalu wajib." : "Isian ini selalu punya nilai, jadi tidak perlu diatur wajib."}</p>}
+      {bisaSembunyi
+        ? <CheckRow label="Aktif (tampil di formulir survei)" hint={dampak ?? "Bila dinonaktifkan, data lama tetap tersimpan dan bisa dipulihkan kapan saja."} checked={d.isActive} onChange={(isActive) => setD({ ...d, isActive })} />
+        : <p className="text-sm text-muted-foreground">Isian inti ini selalu tampil di formulir survei.</p>}
       <p className="text-sm text-muted-foreground">Jenis jawaban dan tempat datanya tetap, karena dipakai katalog, peta, laporan, dan ekspor.</p>
       <Simpan sibuk={sibuk}>Simpan isian</Simpan>
     </form>

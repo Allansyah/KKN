@@ -203,6 +203,17 @@ progress::-moz-progress-bar {
 .leaflet-container .leaflet-tile-pane {
   filter: grayscale(1) sepia(0.6) hue-rotate(172deg) saturate(2.1) brightness(0.97) contrast(0.95);
 }
+/* Lapisan blur optik untuk menyamarkan wilayah di luar batas Kelurahan Medokan Semampir. */
+.leaflet-container .leaflet-luar-blur {
+  position: absolute;
+  top: 0;
+  left: 0;
+  backdrop-filter: blur(7px) saturate(0.3) brightness(1.04);
+  -webkit-backdrop-filter: blur(7px) saturate(0.3) brightness(1.04);
+  background: rgba(238, 241, 248, 0.36);
+  transition: opacity 120ms ease-out;
+  pointer-events: none;
+}
 /* Peta membentang penuh: cincin fokus digambar di dalam tepinya, di atas ubin yang terang. */
 .leaflet-container.leaflet-container:focus-visible {
   outline: 3px solid var(--navy);
@@ -218,6 +229,35 @@ progress::-moz-progress-bar {
   color: var(--navy);
   background: var(--card);
 }
+.map-popup-actions {
+  display: flex;
+  gap: 6px;
+  clear: both;
+  padding-top: 10px;
+}
+.leaflet-container .map-popup-actions a {
+  display: inline-flex;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 6px 7px;
+  border: 1px solid var(--navy);
+  border-radius: 8px;
+  background: var(--navy);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.leaflet-container .map-popup-actions .map-popup-whatsapp {
+  border-color: #398154;
+  background: white;
+  color: #176539;
+}
+.leaflet-container .map-popup-actions a:is(:hover, :focus-visible) { text-decoration: underline; }
 .leaflet-container .label-usaha {
   padding: 0.3rem 0.6rem;
   border: 0;

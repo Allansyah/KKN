@@ -7,8 +7,10 @@ import { audit } from "@/lib/audit"
 import { authorize } from "@/lib/auth"
 import { UserError } from "@/lib/errors"
 import { ASSISTANCE_STATUS_LABEL, keys } from "@/lib/labels"
-import { canDeleteUmkm } from "@/lib/permissions"
+import { canDeleteUmkm, canEditBanner } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
+import { imageUrl } from "@/lib/storage"
+import { cleanupImages } from "@/features/umkm/umkm.service"
 
 const uid = z.uuid("ID tidak valid")
 const segar = () => revalidatePath("/", "layout")
@@ -23,6 +25,33 @@ export async function deleteUmkmAction(id: string): Promise<Result> {
       data: { deletedAt: new Date(), ...(u.publicationStatus === "PUBLISHED" ? { publicationStatus: "HIDDEN" as const } : {}) },
     })
     await audit(user.id, "UMKM_DELETE", "Umkm", id, { name: u.businessName })
+    segar()
+  })
+}
+
+const kunciFoto = z.string().regex(/^[a-f0-9]{32}$/, "Foto tidak valid. Unggah ulang.")
+
+/**
+ * Pasang, ganti, atau hapus banner profil (null). Revisi dinaikkan supaya formulir edit yang
+ * masih terbuka di tempat lain tidak diam-diam mengembalikan banner lama.
+ */
+export async function setBannerAction(id: string, key: string | null): Promise<Result> {
+  return run(async () => {
+    const user = await authorize()
+    const u = await prisma.umkm.findUnique({
+      where: { id: uid.parse(id) }, include: { images: { where: { imageType: "BANNER" }, select: { storageKey: true } } },
+    })
+    if (!u || !canEditBanner(user, u)) throw new UserError("Banner usaha ini tidak dapat Anda ubah.")
+    const baru = key === null ? null : kunciFoto.parse(key)
+    await prisma.$transaction([
+      prisma.businessImage.deleteMany({ where: { umkmId: id, imageType: "BANNER" } }),
+      ...(baru ? [prisma.businessImage.create({
+        data: { umkmId: id, storageKey: baru, imageUrl: imageUrl(baru), imageType: "BANNER", altText: `Banner ${u.businessName}`, sortOrder: 999 },
+      })] : []),
+      prisma.umkm.update({ where: { id }, data: { revision: { increment: 1 }, updatedById: user.id } }),
+    ])
+    await cleanupImages(u.images.map((i) => i.storageKey).filter((k) => k !== baru))
+    await audit(user.id, "UMKM_BANNER", "Umkm", id, { name: u.businessName, banner: baru ? "dipasang" : "dihapus" })
     segar()
   })
 }
