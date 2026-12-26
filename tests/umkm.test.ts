@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from "node:test"
 import sharp from "sharp"
 import { ConflictError } from "../src/lib/errors"
 import { DEFAULT_ADMIN_KKN, can, canAddProduct, canEditUmkm, needsProductReview, type Actor } from "../src/lib/permissions"
-import { tujuanMasuk } from "../src/lib/format"
+import { tujuanMasuk, waLink } from "../src/lib/format"
 import { getLockedStaff, getLoginLockUntil, LOGIN_LOCK_MINUTES, MAX_LOGIN_FAILURES } from "../src/lib/login-lock"
 import { prisma } from "../src/lib/prisma"
 import { DEFAULT_SETTINGS } from "../src/features/pengaturan/pengaturan.schema"
@@ -363,6 +363,19 @@ test("angka tampil di website di dashboard sama dengan halaman publik", async ()
   assert.equal(s.total, 2)
   assert.equal(s.publicTotal, p.total)
   assert.equal(s.publicTotal, 1)
+})
+
+test("satu produk menyimpan dan menampilkan beberapa varian sesuai skema sistem", async () => {
+  const u = await sampaiTerbit(isi({
+    brand: "Merek Uji",
+    products: [{ ...emptyProduct(), name: "Es Teh", variants: "Original, Extra Gula, Less Sugar" }],
+  }))
+  const pub = await getPublic(u.slug)
+  const list = await listPublicProducts({}, 1)
+  assert.deepEqual(pub?.products[0].variants, ["Original", "Extra Gula", "Less Sugar"])
+  assert.deepEqual(list.items[0].variants, ["Original", "Extra Gula", "Less Sugar"])
+  assert.equal(list.items[0].umkm.brand, "Merek Uji")
+  assert.match(decodeURIComponent(waLink("6281200000002", "Es Teh", "Extra Gula")), /Es Teh \(pilihan: Extra Gula\)/)
 })
 
 test("impor akun dari CSV: login dengan NIM, sandi sementara wajib diganti, peran DPL hanya melihat", async () => {

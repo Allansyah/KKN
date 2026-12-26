@@ -295,7 +295,26 @@ export default async function Page({ params }: Props) {
               <div className="profile-products-grid">
                 {u.products.map((p) => (
                   <article key={p.id} data-reveal="" className="profile-product-card">
-                    <ProductPreview product={p} shop={{ businessName: u.businessName, slug: u.slug, whatsapp: u.whatsapp }} tokoSendiri>
+                    <ProductPreview
+                      product={p}
+                      shop={{
+                        businessName: u.businessName,
+                        slug: u.slug,
+                        whatsapp: u.whatsapp,
+                        image: featuredImg?.url,
+                        brand: u.brand,
+                        category: u.category?.name ?? null,
+                        categorySlug: u.category?.slug ?? null,
+                        rw: u.rw,
+                        acceptsOnline: u.acceptsOnline,
+                        acceptsWalkIn: u.acceptsWalkIn,
+                        hasDelivery: u.hasDelivery,
+                        hasPickup: u.hasPickup,
+                        deliveryArea: u.deliveryArea,
+                        paymentMethods: u.paymentMethods,
+                      }}
+                      tokoSendiri
+                    >
                       <button type="button" className="profile-product-photo pv-trigger" aria-label={`Lihat detail ${p.name}`}>
                         {p.images[0]
                           ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(max-width: 767px) 48vw, 260px" />

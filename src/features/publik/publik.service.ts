@@ -19,7 +19,7 @@ const order = { orderBy: { sortOrder: "asc" } } as const
 const cardSelect = {
   id: true, slug: true, businessName: true, description: true, rt: true, rw: true, isFeatured: true, businessStatus: true,
   openDays: true, openTime: true, closeTime: true, address: true, latitude: true, longitude: true, whatsapp: true,
-  category: { select: { id: true, name: true, color: true } },
+  category: { select: { id: true, name: true, slug: true, color: true } },
   consents: { where: { isGranted: true }, select: { consentType: true } },
   images: { ...order, select: { imageUrl: true, altText: true, imageType: true } },
   products: { where: PUBLIC_PRODUCT, ...order, take: 3, select: { name: true } },
@@ -204,7 +204,21 @@ export async function listPublicProducts(f: Filter, page: number, take = PER_PAG
     prisma.product.count({ where }),
     prisma.product.findMany({
       where, skip: (page - 1) * take, take, orderBy: [{ isFeatured: "desc" }, { name: "asc" }, { id: "asc" }],
-      select: { ...productSelect, umkm: { select: cardSelect } },
+      select: {
+        ...productSelect,
+        umkm: {
+          select: {
+            ...cardSelect,
+            brand: true,
+            acceptsOnline: true,
+            acceptsWalkIn: true,
+            hasDelivery: true,
+            hasPickup: true,
+            deliveryArea: true,
+            paymentMethods: true,
+          },
+        },
+      },
     }),
   ])
   return {
@@ -214,9 +228,14 @@ export async function listPublicProducts(f: Filter, page: number, take = PER_PAG
       return {
         ...toProduct(p, umkm.consents.some((c) => c.consentType === "PRODUCT_PHOTO")),
         umkm: {
-          slug: u.slug, businessName: u.businessName, whatsapp: u.whatsapp, category: u.category?.name ?? null,
+          slug: u.slug, businessName: u.businessName, brand: umkm.brand, whatsapp: u.whatsapp,
+          category: u.category?.name ?? null, categorySlug: u.category?.slug ?? null,
           rw: u.rw, latitude: u.latitude, longitude: u.longitude, openTime: u.openTime, closeTime: u.closeTime,
-          openDays: u.openDays, businessStatus: u.businessStatus, image: u.images[0]?.url ?? u.banner ?? undefined,
+          openDays: u.openDays, businessStatus: u.businessStatus,
+          acceptsOnline: umkm.acceptsOnline, acceptsWalkIn: umkm.acceptsWalkIn,
+          hasDelivery: umkm.hasDelivery, hasPickup: umkm.hasPickup, deliveryArea: umkm.deliveryArea,
+          paymentMethods: umkm.paymentMethods,
+          image: u.images[0]?.url ?? u.banner ?? undefined,
         },
       }
     }),
