@@ -243,6 +243,38 @@ export async function listPublicProducts(f: Filter, page: number, take = PER_PAG
 }
 export type PublicProduct = Awaited<ReturnType<typeof listPublicProducts>>["items"][number]
 
+/** Ambil maksimal `perCategory` foto produk publik (unik) per kategori yang menyetujui PRODUCT_PHOTO. */
+export async function categoryProductPhotos(categoryIds: string[], perCategory = 10): Promise<Record<string, string[]>> {
+  if (!categoryIds.length) return {}
+  const rows = await prisma.product.findMany({
+    where: {
+      ...PUBLIC_PRODUCT,
+      images: { some: {} },
+      umkm: {
+        AND: [
+          PUBLIC_WHERE,
+          { categoryId: { in: categoryIds } },
+          { consents: { some: { consentType: "PRODUCT_PHOTO", isGranted: true } } },
+        ],
+      },
+    },
+    orderBy: [{ isFeatured: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
+    select: {
+      umkm: { select: { categoryId: true } },
+      images: { orderBy: { sortOrder: "asc" }, take: 1, select: { imageUrl: true } },
+    },
+  })
+  const map: Record<string, string[]> = {}
+  for (const row of rows) {
+    const cid = row.umkm.categoryId
+    const url = row.images[0]?.imageUrl
+    if (!cid || !url) continue
+    const list = (map[cid] ??= [])
+    if (list.length < perCategory && !list.includes(url)) list.push(url)
+  }
+  return map
+}
+
 export async function publicStats() {
   const [umkm, products, rwRows, categories] = await Promise.all([
     prisma.umkm.count({ where: PUBLIC_WHERE }),

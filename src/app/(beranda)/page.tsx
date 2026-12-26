@@ -3,8 +3,9 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Expand, LogIn, Search } from "lucide-react"
 import { LeafletMap } from "@/features/peta/components/map"
-import { listFeatured, listPins, listPublic, listPublicProducts, publicStats } from "@/features/publik/publik.service"
+import { categoryProductPhotos, listFeatured, listPins, listPublic, listPublicProducts, publicStats } from "@/features/publik/publik.service"
 import { BusinessCard, LocalProduct } from "@/features/publik/components/directory/cards"
+import { CategoryTile } from "@/features/publik/components/directory/category-tile"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
 import { imageUrl } from "@/lib/storage"
 import { sampulKategori } from "@/features/master/sampul"
@@ -23,10 +24,17 @@ export default async function Home() {
     listPins(),
   ])
   const shops = [...new Map([...featured, ...recent.items].map(shop => [shop.id, shop])).values()].slice(0, 4)
-  // Tiga kategori yang punya UMKM tayang: yang bersampul dulu (diatur di Data master), lalu yang paling banyak usahanya.
-  const tiles = stats.categories.filter(k => k._count.umkm > 0)
-    .map(k => ({ ...k, label: k.name, image: sampulKategori(k) }))
-    .sort((a, b) => Number(!!b.image) - Number(!!a.image) || b._count.umkm - a._count.umkm || a.label.localeCompare(b.label, "id"))
+  const activeCategories = stats.categories.filter(k => k._count.umkm > 0)
+  const photosByCat = await categoryProductPhotos(activeCategories.map(k => k.id))
+  // Tiga kategori yang punya UMKM tayang: yang memiliki foto produk/sampul dulu, lalu yang paling banyak usahanya.
+  const tiles = activeCategories
+    .map(k => {
+      const productPhotos = photosByCat[k.id] ?? []
+      const fallback = sampulKategori(k)
+      const images = productPhotos.length > 0 ? productPhotos : (fallback ? [fallback] : [])
+      return { ...k, label: k.name, images }
+    })
+    .sort((a, b) => Number(b.images.length > 0) - Number(a.images.length > 0) || b._count.umkm - a._count.umkm || a.label.localeCompare(b.label, "id"))
     .slice(0, 3)
   const { s, mapEnabled, signedIn } = context
   const now = new Date()
@@ -42,10 +50,9 @@ export default async function Home() {
 
       {tiles.length > 0 && <section id="kategori" className="home-section home-categories"><div className="home-wrap">
         <div data-reveal="" className="home-centered"><h2>Jelajahi berdasarkan kategori</h2><p>Pilih bidang usaha warga untuk menemukan layanan dan produk terdekat.</p></div>
-        <div className="home-grid three">{tiles.map(k => <Link data-reveal="" className="home-tile" key={k.id} href={`/umkm?category=${k.slug}`} style={{ backgroundColor: k.color }}>
-          {k.image && <Image fill src={k.image} alt="" sizes="(min-width: 900px) 350px, 46vw" />}
-          <span><strong>{k.label}</strong><small>{k._count.umkm} usaha<span className="home-wide-only"> terdaftar</span></small></span>
-        </Link>)}</div>
+        <div className="home-grid three">{tiles.map((k, i) => (
+          <CategoryTile key={k.id} href={`/umkm?category=${k.slug}`} label={k.label} count={k._count.umkm} color={k.color} images={k.images} index={i} />
+        ))}</div>
       </div></section>}
 
       <section id="katalog" className="home-section"><div className="home-wrap">
