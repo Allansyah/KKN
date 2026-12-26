@@ -36,26 +36,32 @@ export function waLink(phone: string, produk?: string, varian?: string | null): 
   return `https://wa.me/${phone}?text=${encodeURIComponent(teks)}`
 }
 
+export type ItemPesanan = { varian?: string | null; jumlah: number }
 export type Pesanan = {
-  produk: string; varian?: string | null; jumlah: number; satuan?: string | null; harga?: number | null; habis?: boolean
+  produk: string; items: ItemPesanan[]; satuan?: string | null; harga?: number | null; habis?: boolean
 }
 
 /**
- * Pesan WhatsApp dari jendela detail produk: produk, pilihan, jumlah, dan perkiraan total (bila harga dicantumkan).
+ * Pesan WhatsApp dari jendela detail produk: produk, tiap varian beserta jumlahnya, total jumlah,
+ * dan perkiraan total (bila harga dicantumkan). Item berjumlah 0 diabaikan.
  * "Perkiraan" karena harga akhir tetap dari penjual (ongkir, pilihan tertentu).
  */
 export function waPesanan(phone: string, o: Pesanan): string {
-  const jumlah = `${o.jumlah}${o.satuan ? ` ${o.satuan}` : ""}`
+  const sat = (n: number) => `${n}${o.satuan ? ` ${o.satuan}` : ""}`
+  const items = o.items.filter((i) => i.jumlah > 0)
+  const total = items.reduce((n, i) => n + i.jumlah, 0)
+  const banyak = items.length > 1
   const baris = [
     "Halo, saya menemukan usaha Anda melalui Direktori UMKM Medokan Semampir.",
     o.habis ? "Saya ingin menanyakan stok untuk:" : "Saya ingin memesan:",
     `- Produk: ${o.produk}`,
-    o.varian && `- Pilihan: ${o.varian}`,
-    `- Jumlah: ${jumlah}`,
-    o.harga != null && `- Perkiraan total: ${rupiah(o.harga * o.jumlah)}${o.jumlah > 1 ? ` (${o.jumlah} x ${rupiah(o.harga)})` : ""}`,
+    ...(banyak
+      ? ["- Pesanan:", ...items.map((i) => `   • ${i.varian ?? o.produk}: ${sat(i.jumlah)}`), `- Total jumlah: ${sat(total)}`]
+      : [items[0]?.varian ? `- Pilihan: ${items[0].varian}` : null, `- Jumlah: ${sat(total)}`]),
+    o.harga != null && `- Perkiraan total: ${rupiah(o.harga * total)}${total > 1 ? ` (${total} x ${rupiah(o.harga)})` : ""}`,
     "",
     o.habis ? "Kapan kira-kira tersedia lagi?" : o.harga != null ? "Apakah masih tersedia?" : "Boleh info harga dan ketersediaannya?",
-  ].filter((x) => x !== false && x !== null && x !== undefined)
+  ].filter((x) => typeof x === "string")
   return `https://wa.me/${phone}?text=${encodeURIComponent(baris.join("\n"))}`
 }
 

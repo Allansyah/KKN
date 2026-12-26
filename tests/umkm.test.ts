@@ -466,15 +466,24 @@ test("impor akun dari CSV: login dengan NIM, sandi sementara wajib diganti, pera
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: mhs.id } })).passwordHash, mhs.passwordHash)
 })
 
-test("pesan WhatsApp dari detail produk memuat pilihan, jumlah, dan perkiraan total", () => {
+test("pesan WhatsApp dari detail produk memuat tiap varian dengan jumlahnya dan perkiraan total", () => {
   const teks = (o: Parameters<typeof waPesanan>[1]) => decodeURIComponent(new URL(waPesanan("6281200000002", o)).searchParams.get("text")!)
-  const pesan = teks({ produk: "Es Teh", varian: "Less Sugar", jumlah: 3, satuan: "gelas", harga: 5000 })
+  // Satu varian: baris Pilihan + Jumlah.
+  const pesan = teks({ produk: "Es Teh", items: [{ varian: "Less Sugar", jumlah: 3 }], satuan: "gelas", harga: 5000 })
   assert.match(pesan, /Saya ingin memesan:/)
   assert.match(pesan, /- Pilihan: Less Sugar/)
   assert.match(pesan, /- Jumlah: 3 gelas/)
   assert.match(pesan, /- Perkiraan total: Rp 15\.000 \(3 x Rp 5\.000\)/)
+  // Beberapa varian: tiap varian berjumlah > 0 dirinci, yang 0 diabaikan, lalu total jumlah.
+  const banyak = teks({ produk: "Es Teh", satuan: "gelas", harga: 5000, items: [
+    { varian: "Less Sugar", jumlah: 2 }, { varian: "Normal", jumlah: 0 }, { varian: "Extra Manis", jumlah: 1 },
+  ] })
+  assert.match(banyak, /- Pesanan:\n {3}• Less Sugar: 2 gelas\n {3}• Extra Manis: 1 gelas\n- Total jumlah: 3 gelas/)
+  assert.ok(!banyak.includes("Normal") && !banyak.includes("Pilihan"))
+  assert.match(banyak, /- Perkiraan total: Rp 15\.000 \(3 x Rp 5\.000\)/)
   // Tanpa harga tidak ada total; produk habis menanyakan stok.
-  const tanya = teks({ produk: "Kue", jumlah: 1, harga: null, habis: true })
+  const tanya = teks({ produk: "Kue", items: [{ jumlah: 1 }], harga: null, habis: true })
   assert.ok(!tanya.includes("Perkiraan total") && !tanya.includes("Pilihan"))
+  assert.match(tanya, /- Jumlah: 1\n/)
   assert.match(tanya, /menanyakan stok/)
 })

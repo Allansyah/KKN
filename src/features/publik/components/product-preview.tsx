@@ -80,13 +80,21 @@ export function ProductPreview({ product: p, shop, tokoSendiri = false, classNam
 
 function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boolean }) {
   const [lengkap, setLengkap] = useState(false)
-  const [varianAktif, setVarianAktif] = useState<number | null>(p.variants.length === 1 ? 0 : null)
-  const [jumlah, setJumlah] = useState(1)
+  const adaVarian = p.variants.length > 0
+  // Tanpa varian: satu jumlah (minimal 1). Dengan varian: jumlah per varian (boleh 0), satu varian langsung terisi 1.
+  const [jumlahVarian, setJumlahVarian] = useState<number[]>(() => p.variants.map(() => (p.variants.length === 1 ? 1 : 0)))
+  const [jumlahTunggal, setJumlahTunggal] = useState(1)
   const [perluPilih, setPerluPilih] = useState(false)
   const bagianVarian = useRef<HTMLElement>(null)
   const habis = p.availability === "OUT_OF_STOCK"
   const panjang = (p.description?.length ?? 0) > PANJANG || (p.description?.split("\n").length ?? 0) > 4
-  const varianTerpilih = varianAktif !== null ? p.variants[varianAktif] ?? null : null
+  const items = adaVarian ? p.variants.map((varian, i) => ({ varian, jumlah: jumlahVarian[i] ?? 0 })) : [{ varian: null, jumlah: jumlahTunggal }]
+  const total = items.reduce((n, i) => n + i.jumlah, 0)
+  const satuan = p.priceUnit?.trim() || "item"
+  const ubahVarian = (i: number, n: number) => {
+    setJumlahVarian((lama) => lama.map((x, j) => (j === i ? n : x)))
+    if (n > 0) setPerluPilih(false)
+  }
 
   const layanan = [
     shop.acceptsWalkIn && "Beli di tempat",
@@ -134,40 +142,36 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
             <span className={habis ? "is-out" : "is-in"}>{AVAILABILITY_LABEL[p.availability]}</span>
           </p>
 
-          {p.variants.length > 0 && (
-            <section ref={bagianVarian} className={`pv-section${perluPilih && !varianTerpilih ? " is-error" : ""}`} aria-labelledby="pv-varian">
+          {adaVarian && !shop.whatsapp && (
+            <section className="pv-section" aria-labelledby="pv-varian">
+              <h3 id="pv-varian">Varian tersedia</h3>
+              <ul className="pv-chips">{p.variants.map((v, i) => <li key={i} className="pv-chip is-static">{v}</li>)}</ul>
+            </section>
+          )}
+
+          {adaVarian && shop.whatsapp && (
+            <section ref={bagianVarian} className={`pv-section${perluPilih && total === 0 ? " is-error" : ""}`} aria-labelledby="pv-varian">
               <div className="pv-section-head">
-                <h3 id="pv-varian">Pilih varian</h3>
-                {varianTerpilih ? <span className="pv-picked">Dipilih: {varianTerpilih}</span>
-                  : perluPilih && <span className="pv-picked is-error" role="alert">Pilih salah satu dulu</span>}
+                <h3 id="pv-varian">Pilih varian dan jumlah{p.priceUnit ? <small> ({p.priceUnit})</small> : null}</h3>
+                {total > 0 ? <span className="pv-picked">{total} {satuan} dipilih</span>
+                  : perluPilih ? <span className="pv-picked is-error" role="alert">Isi jumlah minimal satu varian</span>
+                    : <span className="pv-hint">Boleh lebih dari satu varian</span>}
               </div>
-              <ul className="pv-chips">
+              <ul className="pv-variants">
                 {p.variants.map((v, i) => (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      className="pv-chip"
-                      aria-pressed={varianAktif === i}
-                      onClick={() => { setVarianAktif(varianAktif === i ? null : i); setPerluPilih(false) }}
-                    >
-                      {v}
-                    </button>
+                  <li key={i} className={`pv-variant${(jumlahVarian[i] ?? 0) > 0 ? " is-on" : ""}`}>
+                    <span className="pv-variant-name" id={`pv-v-${i}`}>{v}</span>
+                    <Stepper nilai={jumlahVarian[i] ?? 0} min={0} label={v} labelId={`pv-v-${i}`} ubah={(n) => ubahVarian(i, n)} />
                   </li>
                 ))}
               </ul>
             </section>
           )}
 
-          {shop.whatsapp && (
+          {!adaVarian && shop.whatsapp && (
             <section className="pv-section pv-qty-row">
               <h3 id="pv-jumlah">Jumlah{p.priceUnit ? <small> ({p.priceUnit})</small> : null}</h3>
-              <div className="pv-qty" role="group" aria-labelledby="pv-jumlah">
-                <button type="button" aria-label="Kurangi jumlah" disabled={jumlah <= 1} onClick={() => setJumlah(Math.max(1, jumlah - 1))}><Minus size={16} /></button>
-                <input inputMode="numeric" aria-label="Jumlah" value={jumlah}
-                  onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, "")); setJumlah(Math.min(MAKS_JUMLAH, Math.max(1, n || 1))) }}
-                  onFocus={(e) => e.currentTarget.select()} />
-                <button type="button" aria-label="Tambah jumlah" disabled={jumlah >= MAKS_JUMLAH} onClick={() => setJumlah(Math.min(MAKS_JUMLAH, jumlah + 1))}><Plus size={16} /></button>
-              </div>
+              <Stepper nilai={jumlahTunggal} min={1} label="Jumlah" labelId="pv-jumlah" ubah={setJumlahTunggal} />
             </section>
           )}
 
@@ -202,17 +206,17 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
 
         <div className="pv-cta">
           {shop.whatsapp && p.price !== null && (
-            <p className="pv-total"><span>Perkiraan total{jumlah > 1 ? ` (${jumlah} ${p.priceUnit ?? "item"})` : ""}</span><strong>{rupiah(p.price * jumlah)}</strong></p>
+            <p className="pv-total"><span>Perkiraan total{total > 0 ? ` (${total} ${satuan})` : ""}</span><strong>{rupiah(p.price * total)}</strong></p>
           )}
           {shop.whatsapp
             ? <a className="pv-order" target="_blank" rel="noopener noreferrer"
-                href={waPesanan(shop.whatsapp, { produk: p.name, varian: varianTerpilih, jumlah, satuan: p.priceUnit, harga: p.price, habis })}
+                href={waPesanan(shop.whatsapp, { produk: p.name, items, satuan: p.priceUnit, harga: p.price, habis })}
                 onClick={(e) => {
-                  if (p.variants.length > 0 && !varianTerpilih) {
+                  if (total === 0) {
                     e.preventDefault()
                     setPerluPilih(true)
                     bagianVarian.current?.scrollIntoView({ block: "center", behavior: "smooth" })
-                    bagianVarian.current?.querySelector<HTMLElement>(".pv-chip")?.focus({ preventScroll: true })
+                    bagianVarian.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true })
                   }
                 }}><MessageCircle size={18} />{habis ? "Tanya stok lewat WhatsApp" : "Pesan lewat WhatsApp"}</a>
             : tokoSendiri ? <p className="pv-cta-note">Penjual belum mencantumkan WhatsApp. Lihat cara pesan di halaman ini.</p>
@@ -220,6 +224,22 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
         </div>
       </div>
     </>
+  )
+}
+
+/** Penambah/pengurang jumlah: tombol −/+ dan kolom angka (0 atau 1 sampai MAKS_JUMLAH). */
+function Stepper({ nilai, min, label, labelId, ubah }: {
+  nilai: number; min: number; label: string; labelId: string; ubah: (n: number) => void
+}) {
+  const batasi = (n: number) => Math.min(MAKS_JUMLAH, Math.max(min, n))
+  return (
+    <div className="pv-qty" role="group" aria-labelledby={labelId}>
+      <button type="button" aria-label={`Kurangi ${label}`} disabled={nilai <= min} onClick={() => ubah(batasi(nilai - 1))}><Minus size={16} /></button>
+      <input inputMode="numeric" aria-label={`Jumlah ${label}`} value={nilai}
+        onChange={(e) => ubah(batasi(Number(e.target.value.replace(/\D/g, "")) || 0))}
+        onFocus={(e) => e.currentTarget.select()} />
+      <button type="button" aria-label={`Tambah ${label}`} disabled={nilai >= MAKS_JUMLAH} onClick={() => ubah(batasi(nilai + 1))}><Plus size={16} /></button>
+    </div>
   )
 }
 
