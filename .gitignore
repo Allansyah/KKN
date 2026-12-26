@@ -11,3 +11,9 @@ next-env.d.ts
 backups/
 .hallmark/
 .taste-skill/
+
+# Sisa paket z.ai dan alat desain lokal: tidak dipakai aplikasi, tidak ikut repo
+download/
+skills-lock.json
+.agents/
+.claude/

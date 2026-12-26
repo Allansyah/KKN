@@ -57,7 +57,7 @@ Padanan konsep Laravel:
 | Middleware auth / Gate / Policy | `requireUser()` dan `authorize()` di tiap halaman/aksi, aturan di `src/lib/permissions.ts`. `src/proxy.ts` hanya mengalihkan cepat ke /login |
 | FormRequest validation | Skema Zod di `src/features/<fitur>/<fitur>.schema.ts` (dipakai browser dan server) |
 | Layout Blade (`@extends`) | `layout.tsx` di folder |
-| Folder `(public)` | Route group: mengelompokkan tanpa menambah segmen URL |
+| Folder `(beranda)` | Route group: mengelompokkan tanpa menambah segmen URL |
 
 ### Halaman publik (tanpa login)
 
@@ -525,7 +525,7 @@ Aturan 1 sampai 3 **dijaga otomatis oleh ESLint** (`eslint.config.mjs`). Melangg
 ├── design.md                  sistem desain: warna, huruf, aturan tampilan
 └── src/
     ├── app/                   ROUTING: folder = URL
-    │   ├── (public)/          halaman publik: /, /umkm, /produk, /peta, /tentang
+    │   ├── (beranda)/          halaman publik: /, /umkm, /produk, /peta, /tentang
     │   ├── admin/             dashboard: /admin/...
     │   ├── survei/            mode survei PWA: /survei
     │   ├── login/
@@ -597,7 +597,7 @@ Fitur boleh memakai fitur lain bila memang terkait. Misalnya `survei` memakai sk
 | Pengguna | `/admin/pengguna` | `app/admin/pengguna/page.tsx` | `pengguna` |
 | Pengaturan | `/admin/pengaturan` | `app/admin/pengaturan/page.tsx` | `pengaturan` |
 | Mode survei | `/survei` | `app/survei/` | `survei` |
-| Website publik | `/`, `/umkm`, `/produk`, `/peta` | `app/(public)/` | `publik`, `peta` |
+| Website publik | `/`, `/umkm`, `/produk`, `/peta` | `app/(beranda)/` | `publik`, `peta` |
 
 ### 11.5 Contoh alur satu klik: admin menekan "Setujui verifikasi"
 
@@ -626,7 +626,7 @@ Hampir semua fitur mengikuti pola ini.
 | **Route Handler** (`route.ts`) | API REST biasa. Dipakai bila perlu dipanggil di luar React: autosave dan antrean offline, unggah foto, ekspor berkas |
 | **`searchParams` dan `params`** | Berupa **Promise** di Next 16. Ditunggu dengan `await`, lalu dibaca dengan `flat()` dari `lib/search-params.ts` |
 | **`layout.tsx` / `loading.tsx` / `error.tsx`** | Kerangka bersama / tampilan saat memuat / tampilan saat galat untuk satu folder route |
-| **Route group `(public)`** | Folder dalam kurung tidak menjadi bagian URL. Dipakai untuk memberi layout publik |
+| **Route group `(beranda)`** | Folder dalam kurung tidak menjadi bagian URL. Dipakai untuk memberi layout publik |
 | **Proxy** (dulu Middleware) | `src/proxy.ts` berjalan sebelum halaman `/admin/*` dirender. Tanpa cookie sesi, pengguna langsung diarahkan ke `/login?ke=<halaman>` dan kembali ke halaman itu setelah masuk. Proxy hanya melihat cookie, tidak membaca database, jadi **bukan** penjaga keamanan: penjagaan sebenarnya tetap `requireUser()` di halaman dan `authorize()` di setiap aksi. `/survei` sengaja tidak disaring agar isian offline tetap aman saat sesi habis |
 | **Peta Leaflet** | Hanya jalan di browser, jadi dimuat dengan `dynamic(..., { ssr: false })` di `features/peta/components/map.tsx` |
 | **Cache** | Dimatikan. Halaman selalu membaca database, supaya pencabutan persetujuan langsung berlaku |
