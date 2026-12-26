@@ -542,5 +542,5 @@ export default function LeafletMapInner({
     if (!map.getBounds().contains([lat, lng]) || map.getZoom() < 16) map.setView([lat, lng], 17, { animate: false })
   }, [siap, lat, lng])
 
-  return <div ref={wadah} className={`relative z-0 w-full bg-muted ${className}`} role="region" aria-label="Peta lokasi UMKM" />
+  return <div ref={wadah} data-lenis-prevent="" className={`relative z-0 w-full bg-muted ${className}`} role="region" aria-label="Peta lokasi UMKM" />
 }

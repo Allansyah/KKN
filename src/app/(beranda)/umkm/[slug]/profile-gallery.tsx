@@ -50,6 +50,7 @@ export function ProfileGallery({ images }: { images: GalleryPhoto[] }) {
       {active && current !== null && (
         <div
           className="profile-lightbox"
+          data-lenis-prevent=""
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau Dokumentasi Foto"

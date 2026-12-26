@@ -273,6 +273,7 @@ export function ProfileShare(props: ShareCardProps) {
       {open && (
         <div
           className="profile-share-modal"
+          data-lenis-prevent=""
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau Kartu Gambar Profil"

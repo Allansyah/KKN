@@ -21,7 +21,7 @@ export function MapExplorer({ pins }: { pins: Pin[] }) {
       <div className="mb-4 flex flex-wrap gap-2">{tombol(null)}{daftar.map(([n, w]) => tombol(n, w))}</div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <LeafletMap pins={tampil} scroll className="rounded-xl border h-[70dvh] min-h-96" />
-        <ul className="divide-y overflow-y-auto rounded-xl border bg-card lg:max-h-[65dvh]" aria-label="Daftar usaha di peta">
+        <ul className="divide-y overflow-y-auto rounded-xl border bg-card lg:max-h-[65dvh]" data-lenis-prevent="" aria-label="Daftar usaha di peta">
           {tampil.map((p) => <li key={p.slug}><Link href={`/umkm/${p.slug}`} className="block p-4 hover:bg-accent"><span className="block font-semibold">{p.name}</span><span className="text-muted-foreground">{[p.category, p.address].filter(Boolean).join(", ")}</span></Link></li>)}
           {!tampil.length && <li className="p-4 text-sm text-muted-foreground">Belum ada usaha dengan lokasi yang dipublikasikan.</li>}
         </ul>

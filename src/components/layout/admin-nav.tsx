@@ -69,7 +69,7 @@ export function AdminShell({ items, notices, footer, periods, canSurvey = false,
     </Link>
   )
   return <div className="adm-shell" data-compact={compact}>
-    <aside className="adm-side">
+    <aside className="adm-side" data-lenis-prevent="">
       <div className="adm-brand"><Link href="/" aria-label="Ke website publik"><Brand className="h-9" /></Link>
         <button aria-label={compact ? "Perluas menu" : "Ringkas menu"} title={compact ? "Perluas menu" : "Ringkas menu"} aria-expanded={!compact} onClick={ringkas}><PanelLeft size={17} /></button>
       </div>

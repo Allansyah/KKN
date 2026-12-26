@@ -66,8 +66,8 @@ export function ProductPreview({ product: p, shop, tokoSendiri = false, classNam
       }}>{children}</article>
       <D.Root open={buka} onOpenChange={setBuka}>
         <D.Portal container={wadah}>
-          <D.Overlay className="pv-overlay" />
-          <D.Content className="pv-box" aria-describedby={undefined}
+          <D.Overlay className="pv-overlay" data-lenis-prevent="" />
+          <D.Content className="pv-box" data-lenis-prevent="" aria-describedby={undefined}
             onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
             onCloseAutoFocus={(e) => { e.preventDefault(); kartu.current?.querySelector<HTMLElement>("[data-pv-open]")?.focus() }}>
             <Isi p={p} shop={shop} tokoSendiri={tokoSendiri} />
@@ -123,7 +123,7 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
 
       <Galeri images={p.images} name={p.name} />
 
-      <div className="pv-side">
+      <div className="pv-side" data-lenis-prevent="">
         <div className="pv-info">
           <p className={`pv-price${p.price === null ? " is-muted" : ""}`}>
             {p.price !== null ? <>{rupiah(p.price)}{p.priceUnit && <span> / {p.priceUnit}</span>}</> : "Harga belum dicantumkan"}
