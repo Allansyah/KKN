@@ -11,3 +11,9 @@ export function allow(key: string, max: number, windowMs: number): boolean {
   }
   return ++h.n <= max
 }
+
+/** Sudah melewati batas? Tidak menambah hitungan; pakai bersama `allow` yang dipanggil hanya saat gagal. */
+export function blocked(key: string, max: number): boolean {
+  const h = hits.get(key)
+  return !!h && h.reset >= Date.now() && h.n >= max
+}

@@ -68,7 +68,9 @@ Padanan konsep Laravel:
 | `/umkm/[slug]` | Profil UMKM: deskripsi, produk, foto, jam buka, cara pesan, tombol WhatsApp, media sosial, peta lokasi, QR Code, tombol bagikan. Semua bagian mengikuti persetujuan pemilik |
 | `/produk` | Katalog semua produk dan jasa dari UMKM yang tayang: cari, filter kategori usaha dan jenis |
 | `/peta` | Peta UMKM berpin warna per kategori, filter kategori, daftar di samping. Hanya UMKM dengan persetujuan lokasi |
+| `/statistik` | Statistik publik: jumlah UMKM terverifikasi, produk, jasa, RW tercakup; grafik per kategori, per RW, dan UMKM terbit per bulan (12 bulan, zona WIB). Hanya menghitung UMKM yang lolos penyaringan publik (bagian 5.4) |
 | `/tentang` | Profil kelurahan, tentang sistem, kontak (dari Pengaturan) |
+| `/sitemap.xml`, `/robots.txt` | Peta situs untuk mesin pencari (halaman publik dan profil UMKM yang tayang). `/admin`, `/survei`, `/login`, `/api/` tidak diindeks |
 | `/login` | Masuk untuk petugas dan admin |
 
 ### Mode survei (PWA, untuk HP petugas)
@@ -91,7 +93,7 @@ Padanan konsep Laravel:
 | `/admin/produk` | Semua produk lintas UMKM: cari, filter, antrean "Menunggu persetujuan", tambah/ubah/hapus | data UMKM |
 | `/admin/verifikasi` | Antrean: Menunggu verifikasi (terlama di atas) dan Terverifikasi belum dipublikasikan | `umkm.verify` / `umkm.publish` |
 | `/admin/kategori` | Data master: kategori usaha (nama, warna pin, aktif) dan skala usaha (kriteria) | `category.manage` |
-| `/admin/pertanyaan` | Pengaturan formulir: langkah, isian bawaan, pertanyaan tambahan | `survey.manage` |
+| `/admin/pertanyaan` | Pengaturan formulir: langkah, isian bawaan, pertanyaan tambahan, tempat sampah (`?langkah=sampah`) | `survey.manage` |
 | `/admin/laporan` | Grafik sesuai filter dan ekspor Excel/CSV/PDF | `report.view` |
 | `/admin/pengguna` | Akun pengguna dan role dengan izin | `user.manage` |
 | `/admin/audit` | Riwayat aktivitas | `audit.view` |
@@ -110,6 +112,7 @@ Padanan konsep Laravel:
 | `GET /api/foto/[key]` | Menyajikan foto dari penyimpanan lokal (nama file acak 128 bit) |
 | `GET /api/admin/export` | Ekspor Excel/CSV/PDF sesuai filter. Kolom privat hanya untuk izin `report.sensitive`. Teks yang diawali `=`/`+`/`-`/`@` diamankan agar tidak dijalankan sebagai rumus |
 | `/api/auth/[...nextauth]` | Login/logout (Auth.js) |
+| `GET /api/sehat` | Cek kesehatan untuk pemantau uptime: `200 {status:"ok"}` bila database tersambung, `503` bila tidak. Tanpa data apa pun |
 
 ### Server Action (aksi tombol dan form)
 
@@ -118,7 +121,7 @@ Padanan konsep Laravel:
 | `features/umkm/umkm.actions.ts` | `deleteUmkmAction` (soft delete), `restoreUmkmAction`, `assignAction` (alihkan petugas), `assistanceAction` (status pendampingan) |
 | `features/verifikasi/verifikasi.actions.ts` | `reviewAction` (setuju/revisi/tolak), `publishAction`, `hideAction`, `featureAction` (unggulan) |
 | `features/produk/produk.actions.ts` | `saveProductAction`, `approveProductAction`, `deleteProductAction` |
-| `features/survei/pertanyaan.actions.ts` | `saveQuestion`, `saveSystemField`, `setQuestionActive` (sembunyikan/pulihkan), `resetFormulir`, `deleteQuestion`, `moveQuestion`, `saveFormStep`, `deleteFormStep`, `moveFormStep` |
+| `features/survei/pertanyaan.actions.ts` | `saveQuestion`, `saveSystemField`, `setQuestionActive` (sembunyikan/pulihkan), `resetFormulir`, `deleteQuestion` (hapus, atau ke tempat sampah bila sudah dijawab), `restoreQuestion`, `purgeQuestion` (hapus permanen, khusus super admin), `moveQuestion`, `saveFormStep`, `deleteFormStep`, `moveFormStep` |
 | `features/master/master.actions.ts` | `saveCategory`, `deleteCategory`, `saveScale`, `deleteScale` |
 | `features/pengguna/pengguna.actions.ts` | `saveUser`, `saveRole`, `deleteRole` |
 | `features/pengaturan/pengaturan.actions.ts` | `saveSettings` |
@@ -208,7 +211,7 @@ Padanan konsep Laravel:
 - **Pertanyaan survei:**
   - Langkah: tambah, ganti nama, geser, hapus (khusus buatan admin).
   - Isian bawaan: ubah label/petunjuk/wajib/langkah/urutan, sembunyikan atau pulihkan. Nama usaha dan kategori terkunci.
-  - Pertanyaan tambahan: 7 jenis jawaban (teks singkat, teks panjang, angka, pilih satu, pilih beberapa, ya/tidak, foto). Bisa dihapus bila belum dijawab.
+  - Pertanyaan tambahan: 7 jenis jawaban (teks singkat, teks panjang, angka, pilih satu, pilih beberapa, ya/tidak, foto). Yang belum dijawab langsung terhapus. Yang sudah dijawab masuk **tempat sampah**: tidak tampil di formulir, jawabannya tetap tersimpan dan ikut di detail UMKM. Dari tempat sampah bisa dipulihkan (kembali dalam keadaan tersembunyi) atau dihapus permanen beserta jawabannya oleh super admin.
   - Kembalikan ke bawaan.
 - **Pengguna dan role:** akun per orang, aktif/nonaktif, role dengan centang izin per halaman.
 - **Pengaturan:** judul dan teks beranda, profil kelurahan, tentang, pengelola, kontak, kriteria kurasi.
@@ -217,6 +220,8 @@ Padanan konsep Laravel:
   - Ekspor Excel/CSV/PDF sesuai filter.
 - **Audit log:** semua aksi penting dicatat (nama kolom yang berubah, bukan isinya).
 - **Data terhapus:** soft delete, bisa dipulihkan.
+- **Notifikasi di dashboard:** ikon lonceng berisi UMKM menunggu verifikasi, produk menunggu persetujuan, dan data milik petugas yang diminta revisi. Menu Data UMKM memberi angka penanda bila ada data Anda yang perlu direvisi.
+- **Menu samping:** dikelompokkan Pendataan, Pengelolaan, Sistem; bisa diringkas jadi ikon (diingat di browser); bagian bawah berisi tombol Mode Survei dan akun (nama, role, keluar).
 - **Backup:** `npm run backup`, yaitu pg_dump plus foto lokal. Berkas lebih dari 30 hari dihapus.
 
 ---
@@ -364,8 +369,9 @@ Detail di bagian 7.
 
 1. Kata sandi disimpan sebagai hash bcrypt.
 2. Setelah 5 kali gagal untuk satu email, login dikunci 15 menit. Percobaan gagal dihitung dari audit log.
-3. Sesi JWT berlaku 12 jam.
-4. `sessionVersion` naik saat kata sandi berubah atau akun dinonaktifkan, sehingga semua sesi lama tidak berlaku.
+3. Per alamat IP: 30 kali gagal dalam 15 menit membuat IP itu ditolak sementara (mencegah menebak banyak email). Login yang berhasil tidak dihitung. IP diambil dari `x-real-ip` atau entri terakhir `x-forwarded-for` yang dipasang proxy.
+4. Sesi JWT berlaku 12 jam.
+5. `sessionVersion` naik saat kata sandi berubah atau akun dinonaktifkan, sehingga semua sesi lama tidak berlaku.
 
 ---
 
@@ -429,6 +435,7 @@ Role awal ADMIN_KKN hanya punya `umkm.create`.
 - **Penghapusan:** soft delete untuk UMKM dan produk; data penting tidak dihapus permanen.
 - **Audit log:** mencatat nama kolom yang berubah, bukan isinya.
 - **Secret:** semua kunci di environment variable, tidak ada kunci di frontend.
+- **Content-Security-Policy:** browser hanya memuat skrip, gaya, dan koneksi dari situs sendiri; gambar juga dari ubin OpenStreetMap dan Cloudinary; situs tidak bisa dibingkai situs lain. Diatur di `next.config.ts`. Bila menambah layanan luar (misalnya font atau analitik), tambahkan domainnya di sana.
 - **HTTPS wajib saat produksi.** GPS dan PWA tidak jalan tanpa HTTPS.
 - **Draft di perangkat:** draft yang belum terkirim ada di browser petugas. Jangan mendata dari perangkat umum.
 - **Pembatas laju:** kunci login dihitung dari audit log (database). Pembatas unggah dan ekspor disimpan di memori proses, jadi longgar bila aplikasi berjalan di banyak server.
@@ -450,7 +457,8 @@ Role awal ADMIN_KKN hanya punya `umkm.create`.
 | Foto | sharp (kodekan ulang), Cloudinary atau folder `uploads/` |
 | QR Code | qrcode |
 | Offline | Service worker sendiri (`public/sw.js`), localStorage, IndexedDB |
-| Uji | Node test runner + database `_test`, uji browser Playwright |
+| Uji | Node test runner + database `_test`; uji browser Playwright di `tests/e2e` (`npm run test:e2e`) |
+| CI | GitHub Actions (`.github/workflows/check.yml`): setiap push ke `main` dan pull request menjalankan migrasi, `npm run check`, dan build pada Postgres sementara |
 
 Struktur folder dijelaskan lengkap di bagian 11.
 
@@ -461,12 +469,10 @@ Struktur folder dijelaskan lengkap di bagian 11.
 **Belum ada:**
 - Lupa kata sandi lewat email.
 - Batas RW di peta (menunggu data resmi kelurahan).
-- Tempat sampah untuk pertanyaan tambahan yang sudah dijawab. Sekarang hanya bisa dinonaktifkan.
 - Versi formulir: jawaban tidak mencatat versi pertanyaan saat diisi.
 - Kategori produk masih teks bebas, belum daftar pilihan.
 - Pemilik UMKM tidak bisa memperbarui datanya sendiri.
-- Notifikasi (misalnya WhatsApp atau email ke petugas saat diminta revisi).
-- Uji browser (alur klik dari login sampai terbit) belum disimpan di repo. Yang ada di `tests/` baru uji logika dan database.
+- Notifikasi lewat WhatsApp atau email. Sekarang notifikasi revisi hanya tampil di dashboard.
 
 **Perlu disiapkan sebelum dipakai resmi:**
 - Hosting dengan HTTPS.

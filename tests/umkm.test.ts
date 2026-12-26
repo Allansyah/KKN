@@ -116,6 +116,28 @@ test("kiriman ulang tidak menggandakan; perubahan orang lain menjadi konflik", a
   await saveUmkm(kkn, id, isi({ businessName: "Sengaja timpa" }), null, klien)
 })
 
+test("perubahan dari luar formulir (banner, produk) membuat formulir yang terbuka konflik, walau klien sama", async () => {
+  const id = key(), klien = key()
+  await saveUmkm(kkn, id, isi(), 0, klien)
+  // Sama seperti setBannerAction dan aksi produk: revisi naik dan lastClientKey dikosongkan.
+  await prisma.umkm.update({ where: { id }, data: { revision: { increment: 1 }, lastClientKey: null } })
+  await assert.rejects(saveUmkm(kkn, id, isi(), 1, klien), ConflictError)
+})
+
+test("pertanyaan di tempat sampah tidak ikut formulir dan jawabannya tetap tersimpan", async () => {
+  const q = await prisma.surveyQuestion.create({ data: { label: "Punya karyawan?", type: "YES_NO", options: [], categoryIds: [], sortOrder: 5000 } })
+  const id = key()
+  await saveUmkm(kkn, id, isi({ answers: { [q.id]: "Ya" } }), 0, key())
+  await prisma.surveyQuestion.update({ where: { id: q.id }, data: { deletedAt: new Date(), isActive: false } })
+  assert.equal((await pertanyaanAktif()).some((x) => x.id === q.id), false)
+  // Formulir disimpan ulang tanpa jawaban itu: jawaban lama tidak boleh hilang.
+  const u = await prisma.umkm.findUniqueOrThrow({ where: { id } })
+  await saveUmkm(kkn, id, isi({ answers: {} }), u.revision, key())
+  assert.equal(await prisma.surveyAnswer.count({ where: { questionId: q.id } }), 1)
+  await prisma.surveyAnswer.deleteMany({ where: { questionId: q.id } })
+  await prisma.surveyQuestion.delete({ where: { id: q.id } })
+})
+
 test("RBAC: petugas hanya mengubah miliknya dan terkunci setelah dikirim", async () => {
   const id = key()
   await saveUmkm(kkn, id, isi(), 0, key())

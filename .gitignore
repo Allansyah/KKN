@@ -17,3 +17,9 @@ download/
 skills-lock.json
 .agents/
 .claude/
+
+# Hasil uji browser
+test-results/
+playwright-report/
+contoh-leaflet.html
+medokan-semampir.geojson

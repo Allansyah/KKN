@@ -187,7 +187,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <dl className="flex flex-col gap-4 text-sm">
                     {u.answers.map((a) => (
                       <div key={a.id} className="min-w-0">
-                        <dt className="text-muted-foreground">{a.question.label}{!a.question.isActive && " (pertanyaan nonaktif)"}</dt>
+                        <dt className="text-muted-foreground">{a.question.label}{a.question.deletedAt ? " (di tempat sampah)" : !a.question.isActive && " (pertanyaan nonaktif)"}</dt>
                         <dd className="font-semibold break-words whitespace-pre-line">
                           {a.question.type === "PHOTO" ? (
                             <span className="mt-1 grid grid-cols-3 gap-2">

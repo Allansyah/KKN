@@ -23,6 +23,7 @@ npm run dev               # http://localhost:3000
 | `npm run db:demo` / `npm run db:demo:hapus` | Membuat / menghapus data contoh berawalan `[DEMO]` |
 | `npm test` | Uji otomatis memakai database terpisah berakhiran `_test` |
 | `npm run check` | Wajib sebelum commit: cek tipe, lint (termasuk aturan arsitektur), dan semua tes |
+| `npm run test:e2e` | Uji browser Playwright terhadap server yang sedang jalan. Langkah persiapan di `tests/e2e/README.md` |
 | `npm run typecheck`, `npm run lint` | Pemeriksaan kode |
 | `npm run db:migrate` | Membuat migrasi setelah mengubah `prisma/schema.prisma` |
 | `npm run backup` | Backup database dan foto ke `backups/` |
@@ -33,6 +34,8 @@ npm run dev               # http://localhost:3000
 2. Isi `CLOUDINARY_*` bila memakai Vercel atau hosting serverless. Di sana folder `uploads/` tidak permanen dan foto akan hilang.
 3. `npm ci && npm run db:deploy && npm run db:seed && npm run build && npm start`
 4. Wajib HTTPS. GPS di ponsel tidak berfungsi tanpa HTTPS.
+
+Setiap push ke `main` dan pull request diuji otomatis oleh GitHub Actions (`.github/workflows/check.yml`). Untuk pemantau uptime (misalnya UptimeRobot) pakai `GET /api/sehat`.
 
 Jangan mengganti penyedia foto setelah ada data tanpa memindahkan berkasnya, karena URL foto tersimpan di database.
 

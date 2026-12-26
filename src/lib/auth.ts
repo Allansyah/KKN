@@ -5,6 +5,7 @@ import { cache } from "react"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
+import { allow, blocked } from "@/lib/rate-limit"
 import { audit } from "@/lib/audit"
 import { UserError } from "@/lib/errors"
 import { can, type Actor, type Permission } from "@/lib/permissions"
@@ -21,14 +22,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },
-      async authorize(raw) {
+      async authorize(raw, request) {
         const p = loginSchema.safeParse(raw)
         if (!p.success) return null
         const { email, password } = p.data
+        // Batas 30 percobaan GAGAL per IP per 15 menit, melengkapi kunci per akun: mencegah satu perangkat mencoba banyak email.
+        // Login yang berhasil tidak dihitung, jadi petugas yang masuk bersamaan dari jaringan kantor tidak ikut terblokir.
+        // IP dari proxy server (nginx): x-real-ip, atau entri terakhir x-forwarded-for. Entri pertama bisa dipalsukan klien.
+        const ip = request?.headers.get("x-real-ip")?.trim() || request?.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "lokal"
+        if (blocked(`login-ip:${ip}`, 30)) return null
         if (await getLoginLockUntil(email)) return null
         const user = await prisma.user.findUnique({ where: { email } })
         const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH)
         if (!user || !ok || !user.isActive) {
+          allow(`login-ip:${ip}`, 30, 15 * 60_000)
           await audit(null, "LOGIN_FAILED", "User", email)
           return null
         }

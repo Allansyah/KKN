@@ -11,6 +11,8 @@ import { ISIAN_SISTEM, SISTEM } from "@/features/survei/form-fields"
 import { KUNCI_BAWAAN, LANGKAH_BAWAAN } from "@/features/survei/form-steps"
 import { prisma } from "@/lib/prisma"
 import { langkahForm, seedFormulir } from "@/features/survei/survei.service"
+import { can } from "@/lib/permissions"
+import { cleanupImages } from "@/features/umkm/umkm.service"
 
 const segar = () => revalidatePath("/admin", "layout")
 const PILIHAN = ["SINGLE_CHOICE", "MULTI_CHOICE"]
@@ -42,6 +44,7 @@ export async function saveQuestion(input: QuestionInput): Promise<Result> {
     if (id) {
       const lama = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id }, include: { _count: { select: { answers: true } } } })
       if (lama.systemKey) throw new UserError("Isian sistem diubah lewat tombol Edit pada isian itu.")
+      if (lama.deletedAt) throw new UserError("Pertanyaan ini ada di tempat sampah. Pulihkan dulu sebelum diubah.")
       // Pindah langkah: taruh di akhir langkah barunya.
       if (lama.stepId !== stepId) Object.assign(data, { sortOrder: await akhirUrutan() })
       // Jawaban lama disimpan sesuai jenisnya, jadi jenis tidak boleh diganti setelah ada jawaban.
@@ -99,6 +102,7 @@ export async function setQuestionActive(id: string, aktif: boolean): Promise<Res
   return run(async () => {
     const user = await authorize("survey.manage")
     const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) } })
+    if (q.deletedAt) throw new UserError("Pertanyaan ini ada di tempat sampah. Pulihkan dulu dari tempat sampah.")
     if (!aktif && q.systemKey && SISTEM.get(q.systemKey)?.kunci) throw new UserError(`"${q.label}" wajib ada, jadi tidak bisa disembunyikan.`)
     await prisma.surveyQuestion.update({ where: { id }, data: { isActive: aktif } })
     await audit(user.id, "QUESTION_SAVE", "SurveyQuestion", id, { label: q.label, aktif })
@@ -133,18 +137,54 @@ export async function resetFormulir(): Promise<Result> {
   })
 }
 
-/** Pertanyaan yang sudah punya jawaban hanya bisa dinonaktifkan supaya jawaban lama tetap ada. */
+/**
+ * Hapus pertanyaan tambahan. Yang belum pernah dijawab langsung dihapus. Yang sudah punya jawaban dipindah ke
+ * tempat sampah: hilang dari formulir dan daftar, jawabannya tetap tersimpan dan bisa dipulihkan.
+ */
 export async function deleteQuestion(id: string): Promise<Result> {
   return run(async () => {
     const user = await authorize("survey.manage")
-    if ((await prisma.surveyQuestion.findUnique({ where: { id: z.uuid().parse(id) } }))?.systemKey) {
-      throw new UserError("Isian sistem tidak bisa dihapus. Sembunyikan saja bila tidak dipakai.")
+    const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) }, include: { _count: { select: { answers: true } } } })
+    if (q.systemKey) throw new UserError("Isian sistem tidak bisa dihapus. Sembunyikan saja bila tidak dipakai.")
+    if (q.deletedAt) return segar()
+    if (q._count.answers) {
+      await prisma.surveyQuestion.update({ where: { id }, data: { deletedAt: new Date(), isActive: false } })
+      await audit(user.id, "QUESTION_TRASH", "SurveyQuestion", id, { label: q.label, jawaban: q._count.answers })
+    } else {
+      await prisma.surveyQuestion.delete({ where: { id } })
+      await audit(user.id, "QUESTION_DELETE", "SurveyQuestion", id, { label: q.label })
     }
-    if (await prisma.surveyAnswer.count({ where: { questionId: z.uuid().parse(id) } })) {
-      throw new UserError("Pertanyaan ini sudah punya jawaban. Nonaktifkan saja supaya jawabannya tidak hilang.")
-    }
-    const q = await prisma.surveyQuestion.delete({ where: { id } })
-    await audit(user.id, "QUESTION_DELETE", "SurveyQuestion", id, { label: q.label })
+    segar()
+  })
+}
+
+/** Keluarkan dari tempat sampah. Pertanyaan kembali dalam keadaan disembunyikan, admin yang memutuskan kapan tampil. */
+export async function restoreQuestion(id: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorize("survey.manage")
+    const q = await prisma.surveyQuestion.update({ where: { id: z.uuid().parse(id), deletedAt: { not: null } }, data: { deletedAt: null, isActive: false, sortOrder: await akhirUrutan() } })
+    await audit(user.id, "QUESTION_RESTORE", "SurveyQuestion", id, { label: q.label })
+    segar()
+  })
+}
+
+/** Hapus permanen beserta semua jawabannya. Hanya super admin, dan hanya dari tempat sampah. */
+export async function purgeQuestion(id: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorize("survey.manage")
+    if (!can(user, "settings.manage")) throw new UserError("Hanya super admin yang bisa menghapus permanen.")
+    const qid = z.uuid().parse(id)
+    const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: qid }, select: { label: true, deletedAt: true } })
+    if (!q.deletedAt) throw new UserError("Pindahkan ke tempat sampah dulu sebelum menghapus permanen.")
+    const foto = await prisma.$transaction(async (tx) => {
+      const jawaban = await tx.surveyAnswer.findMany({ where: { questionId: qid }, select: { imageKeys: true } })
+      await tx.surveyAnswer.deleteMany({ where: { questionId: qid } })
+      await tx.surveyQuestion.delete({ where: { id: qid } })
+      return { jumlah: jawaban.length, kunci: jawaban.flatMap((j) => j.imageKeys) }
+    })
+    await audit(user.id, "QUESTION_PURGE", "SurveyQuestion", qid, { label: q.label, jawaban: foto.jumlah, foto: foto.kunci.length })
+    // Setelah data terhapus: file foto jawaban dibuang bila tidak dirujuk data lain. Gagal hapus file tidak membatalkan apa pun.
+    await cleanupImages(foto.kunci).catch((e) => console.error("Gagal membersihkan foto jawaban", e))
     segar()
   })
 }
@@ -156,7 +196,7 @@ export async function moveQuestion(id: string, arah: -1 | 1): Promise<Result> {
     const q = await prisma.surveyQuestion.findUniqueOrThrow({ where: { id: z.uuid().parse(id) }, select: { stepId: true, isActive: true } })
     const survei = (await langkahForm()).find((s) => s.key === "SURVEI")!.id
     const where = !q.stepId || q.stepId === survei ? { OR: [{ stepId: null }, { stepId: survei }] } : { stepId: q.stepId }
-    const semua = await prisma.surveyQuestion.findMany({ where, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, isActive: true } })
+    const semua = await prisma.surveyQuestion.findMany({ where: { ...where, deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, isActive: true } })
     const i = semua.findIndex((x) => x.id === id)
     // Tetangga dengan status tampil yang sama: yang tampil dan yang disembunyikan didaftar terpisah di halaman admin.
     let j = i + arah

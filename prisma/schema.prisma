@@ -375,6 +375,8 @@ model SurveyQuestion {
   /// Langkah formulir tempat pertanyaan tampil. Kosong berarti langkah Survei.
   stepId      String?
   step        FormStep?      @relation(fields: [stepId], references: [id], onDelete: SetNull)
+  /// Di tempat sampah: tidak tampil di formulir maupun daftar pertanyaan, jawabannya tetap ada.
+  deletedAt   DateTime?
 
   @@index([stepId])
 }

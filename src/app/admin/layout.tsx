@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ChevronDown, LogOut } from "lucide-react"
+import { LogOut } from "lucide-react"
 import { logout } from "@/features/auth/auth.actions"
 import { AdminShell, type NavItem } from "@/components/layout/admin-nav"
 import { dashboardPeriod } from "./dashboard/period"
@@ -22,14 +22,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const publikasi = can(user, "umkm.publish")
   const scope = adminWhere(user, {})
   const data = seesUmkm(user)
-  const [pending, produkBaru, totalProduk] = await Promise.all([
+  const [peran, pending, produkBaru, totalProduk, revisi] = await Promise.all([
+    prisma.role.findUnique({ where: { name: user.role }, select: { description: true } }),
     verifikasi ? prisma.umkm.count({ where: { ...scope, verificationStatus: "PENDING" } }) : 0,
     publikasi ? prisma.product.count({ where: { needsReview: true, deletedAt: null, umkm: scope } }) : 0,
     data ? prisma.product.count({ where: { deletedAt: null, umkm: scope } }) : 0,
+    // Data milik petugas ini yang dikembalikan verifikator untuk diperbaiki.
+    prisma.umkm.count({ where: { enumeratorId: user.id, verificationStatus: "REVISION", deletedAt: null } }),
   ])
   const items = [
     { key: "dashboard", label: "Ringkasan" },
-    data && { key: "umkm", label: "Data UMKM" },
+    data && { key: "umkm", label: "Data UMKM", badge: revisi || undefined, alerts: revisi },
     data && { key: "produk", label: "Produk", badge: totalProduk, alerts: produkBaru },
     verifikasi && { key: "verifikasi", label: "Verifikasi", badge: pending, alerts: pending },
     can(user, "category.manage") && { key: "kategori", label: "Data master" },
@@ -40,12 +43,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     can(user, "settings.manage") && { key: "pengaturan", label: "Pengaturan" },
   ].filter(Boolean) as NavItem[]
 
+  const notices = [
+    pending > 0 && { href: "/admin/verifikasi", text: `${pending} UMKM menunggu verifikasi` },
+    produkBaru > 0 && { href: "/admin/produk?status=review", text: `${produkBaru} produk perlu diperiksa` },
+    revisi > 0 && { href: "/admin/umkm?verification=REVISION", text: `${revisi} data Anda diminta revisi` },
+  ].filter(Boolean) as { href: string; text: string }[]
+
   const initials = user.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()
   const akun = <div className="adm-account">
-    <Link href="/admin/akun" title="Profil akun"><b>{initials}</b><span><strong>{user.name}</strong><small>{user.email}</small></span><ChevronDown size={14}/></Link>
-    <form action={logout}><button title="Keluar" aria-label="Keluar"><LogOut size={14}/><span>Keluar</span></button></form>
+    <Link href="/admin/akun" title={`Akun saya: ${user.email}`}><b aria-hidden="true">{initials}</b><span><strong>{user.name}</strong><small>{peran?.description || user.role}</small></span></Link>
+    <form action={logout}><button title="Keluar" aria-label="Keluar"><LogOut size={17} aria-hidden="true"/></button></form>
   </div>
   return <div className={`${body.variable} ${display.variable}`}>
-    <AdminShell items={items} footer={akun} periods={dashboardPeriod().options} canSurvey={can(user, "umkm.create")}>{children}</AdminShell>
+    <AdminShell items={items} notices={notices} footer={akun} periods={dashboardPeriod().options} canSurvey={can(user, "umkm.create")}>{children}</AdminShell>
   </div>
 }

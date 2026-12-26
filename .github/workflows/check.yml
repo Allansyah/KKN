@@ -1,0 +1,44 @@
+# Setiap push dan pull request ke main: cek tipe, lint, tes, dan build.
+# Mencegah kode rusak (misalnya sisa tanda bentrok merge) masuk ke main tanpa ketahuan.
+name: Cek kode
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: umkm_ci_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/umkm_ci_test?schema=public
+      AUTH_SECRET: ci-bukan-rahasia-sungguhan-hanya-untuk-tes
+      APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Tes membaca .env (tsx --env-file); nilai sungguhan tetap dari env di atas.
+      - run: cp .env.example .env
+      - run: npx prisma migrate deploy
+      - run: npx prisma generate
+      - run: npm run check
+      - run: npm run build

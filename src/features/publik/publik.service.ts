@@ -237,3 +237,42 @@ export async function publicStats() {
   const rws = new Set(rwRows.map((r) => r.rw).filter(Boolean)).size
   return { umkm, products, rws, categories }
 }
+
+/**
+ * Angka untuk halaman Statistik publik. Hanya menghitung UMKM yang terbit dan menyetujui profil tampil (PUBLIC_WHERE),
+ * dan hanya memakai isian yang memang publik: kategori, RW, jenis penawaran, dan tanggal terbit. Tidak ada data per orang.
+ */
+export async function statistikPublik(now = new Date()) {
+  const [umkm, perKategori, perRw, perJenis, terbit] = await Promise.all([
+    prisma.umkm.count({ where: PUBLIC_WHERE }),
+    prisma.category.findMany({
+      where: { isActive: true },
+      select: { name: true, slug: true, color: true, _count: { select: { umkm: { where: PUBLIC_WHERE } } } },
+    }),
+    prisma.umkm.groupBy({ by: ["rw"], where: PUBLIC_WHERE, _count: { _all: true } }),
+    prisma.product.groupBy({ by: ["kind"], where: { ...PUBLIC_PRODUCT, umkm: PUBLIC_WHERE }, _count: { _all: true } }),
+    prisma.umkm.findMany({ where: { ...PUBLIC_WHERE, publishedAt: { gte: new Date(now.getTime() - 370 * 86_400_000) } }, select: { publishedAt: true } }),
+  ])
+  // Bulan dihitung dalam WIB, bukan zona waktu server (biasanya UTC).
+  const ym = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).slice(0, 7)
+  const [th, bl] = ym(now).split("-").map(Number)
+  const bulan = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(th, bl - 12 + i, 15))
+    return { key: ym(d), label: d.toLocaleDateString("id-ID", { month: "short", year: "2-digit", timeZone: "Asia/Jakarta" }), jumlah: 0 }
+  })
+  for (const u of terbit) {
+    const b = bulan.find((x) => x.key === ym(u.publishedAt!))
+    if (b) b.jumlah++
+  }
+  const jenis = Object.fromEntries(perJenis.map((j) => [j.kind, j._count._all])) as Partial<Record<"PRODUCT" | "SERVICE", number>>
+  return {
+    umkm,
+    produk: jenis.PRODUCT ?? 0,
+    jasa: jenis.SERVICE ?? 0,
+    kategori: perKategori.map((k) => ({ name: k.name, slug: k.slug, color: k.color, jumlah: k._count.umkm }))
+      .filter((k) => k.jumlah > 0).sort((a, b) => b.jumlah - a.jumlah || a.name.localeCompare(b.name, "id")),
+    rw: perRw.filter((r) => r.rw).map((r) => ({ rw: r.rw!, jumlah: r._count._all })).sort((a, b) => a.rw.localeCompare(b.rw)),
+    tanpaRw: perRw.find((r) => !r.rw)?._count._all ?? 0,
+    bulan: bulan.map(({ label, jumlah }) => ({ label, jumlah })),
+  }
+}

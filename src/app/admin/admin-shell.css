@@ -8,32 +8,44 @@
   background: #faf9fe;
 }
 .adm-side, .adm-top, .adm-mobile-side, .adm-account { font-family: var(--admin-body), system-ui, sans-serif; }
-.adm-side { width: 240px; position: sticky; top: 0; height: 100dvh; flex: none; display: flex; flex-direction: column; gap: 16px; padding: 8px; background: #f4f3f8; border-right: 1px solid var(--adm-line); overflow-y: auto; }
-.adm-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 6px; }
-.adm-brand img { max-width: 154px; object-fit: contain; }
-.adm-brand button, .adm-mobile-trigger button, .adm-alerts summary { display: grid; place-items: center; height: 32px; width: 32px; cursor: pointer; border-radius: 10px; }
-.adm-brand button:hover, .adm-alerts summary:hover, .adm-mobile-trigger button:hover { background: #e9e7ed; }
+/* Sidebar: putih bersih, menu dikelompokkan, item 40px dengan teks 14px, penanda aktif di kiri. */
+.adm-side { width: 256px; position: sticky; top: 0; height: 100dvh; flex: none; display: flex; flex-direction: column; gap: 20px; padding: 14px 12px 12px; background: white; border-right: 1px solid #e3e5ec; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.adm-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 4px 0 6px; }
+.adm-brand img { max-width: 150px; object-fit: contain; }
+.adm-brand button, .adm-mobile-trigger button, .adm-alerts summary { display: grid; place-items: center; height: 34px; width: 34px; flex: none; cursor: pointer; border-radius: 9px; color: #5b6170; }
+.adm-brand button:hover, .adm-alerts summary:hover, .adm-mobile-trigger button:hover { background: #f0f2f6; color: #1a1b1f; }
 .adm-nav { display: grid; gap: 18px; }
-.adm-nav p { margin: 0 0 4px; padding-left: 8px; font-size: 12px; color: #43474f; }
-.adm-nav a { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 9px; border: 1px solid transparent; border-radius: 12px; font-size: 12px; font-weight: 550; color: #43474f; }
-.adm-nav a:hover { background: #e9e7ed; }
-.adm-nav a[aria-current] { color: #1a1b1f; background: white; border-color: #c4c6d1; box-shadow: 0 1px 2px #171a2910; }
+.adm-nav > div { display: grid; gap: 2px; }
+.adm-nav p { margin: 0 0 6px; padding: 0 12px; font-size: 12px; font-weight: 600; color: #8a8f9c; }
+.adm-nav a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: #3d4250; transition: background-color 120ms ease, color 120ms ease; }
+.adm-nav a svg { flex: none; color: #7a8090; transition: color 120ms ease; }
+.adm-nav a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-nav a:hover { background: #f3f5f9; color: #1a1b1f; }
+.adm-nav a:hover svg { color: #3d4250; }
+.adm-nav a[aria-current] { background: #eaf1fa; color: #0b3a6e; font-weight: 600; }
 .adm-nav a[aria-current] svg { color: #296199; }
-.adm-nav a b { margin-left: auto; border-radius: 12px; background: #e9e7ed; padding: 1px 6px; font-weight: 600; }
-.adm-nav b[data-alert=true] { background: #fef3c7; color: #78350f; }
-.adm-side-foot { margin-top: auto; display: grid; gap: 8px; }
-.adm-survey-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 10px; border-radius: 12px; background: #002555; color: #ffffff; border: 1px solid #002555; font-size: 12px; font-weight: 600; box-shadow: 0 1px 2px #00255524; transition: background-color 150ms ease, border-color 150ms ease; }
-.adm-survey-btn:hover { background: #296199; border-color: #296199; }
+.adm-nav a[aria-current]::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #296199; }
+.adm-nav a b { margin-left: auto; min-width: 24px; padding: 1px 7px; border-radius: 999px; background: #eef0f4; color: #5b6170; font-size: 12px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.adm-nav a[aria-current] b { background: white; color: #0b3a6e; }
+.adm-nav b[data-alert=true] { background: #fdecc8; color: #7a3d00; }
+.adm-nav a:focus-visible, .adm-brand :focus-visible, .adm-side-foot :focus-visible, .adm-mobile-side :focus-visible { outline: 2px solid #296199; outline-offset: 2px; }
+.adm-side-foot { margin-top: auto; display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid #eceef3; }
+.adm-survey-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: 10px; background: #002555; color: #ffffff; font-size: 14px; font-weight: 600; transition: background-color 120ms ease; }
+.adm-survey-btn:hover { background: #296199; }
 .adm-top-survey { display: none; align-items: center; gap: 5px; min-height: 30px; padding: 4px 10px; border-radius: 9999px; background: #002555; color: #ffffff; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .adm-top-survey:hover { background: #296199; }
-.adm-account { display: grid; gap: 4px; color: #1a1b1f; }
-.adm-account a, .adm-account button { display: flex; align-items: center; gap: 8px; border-radius: 12px; background: white; border: 1px solid #c4c6d1; font-size: 12px; }
-.adm-account a { padding: 9px; }
-.adm-account b { flex: none; border-radius: 100%; background: #002555; color: white; display: grid; place-items: center; width: 32px; height: 32px; }
-.adm-account a span { overflow: hidden; flex: 1; }
+.adm-account { display: flex; align-items: center; gap: 4px; min-width: 0; color: #1a1b1f; }
+.adm-account a { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 6px 8px; border-radius: 10px; }
+.adm-account a:hover, .adm-account button:hover { background: #f3f5f9; }
+.adm-account b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #002555; color: white; font-size: 13px; font-weight: 700; }
+.adm-account a span { min-width: 0; flex: 1; }
 .adm-account strong, .adm-account small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adm-account small { font-size: 12px; color: #43474f; }
-.adm-account button { justify-content: center; width: 100%; padding: 6px; cursor: pointer; }
+.adm-account strong { font-size: 14px; font-weight: 600; }
+.adm-account small { font-size: 12px; color: #6b7080; }
+.adm-account form { flex: none; }
+.adm-account button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #6b7080; cursor: pointer; }
+.adm-account button:hover { color: #b42318; }
+@media (prefers-reduced-motion: reduce) { .adm-nav a, .adm-nav a svg, .adm-survey-btn { transition: none; } }
 .adm-workspace { flex: 1; min-width: 0; }
 .adm-top { position: sticky; z-index: 25; top: 0; display: flex; gap: 8px; align-items: center; min-height: 49px; padding: 6px 24px; border-bottom: 1px solid var(--adm-line); background: white; font-size: 12px; }
 .adm-crumb { display: flex; gap: 3px; align-items: center; margin-right: auto; font-weight: 550; }
@@ -47,11 +59,19 @@
 .adm-alerts a { color: #296199; text-decoration: underline; }
 .adm-main { padding: 24px; }
 .adm-mobile-trigger { display: none; }
-.adm-mobile-side { display: flex; flex-direction: column; gap: 18px; width: min(280px, 85vw); overflow: auto; padding: 16px 10px; background: #f4f3f8; }
+.adm-mobile-side { display: flex; flex-direction: column; gap: 20px; width: min(288px, 86vw); overflow: auto; padding: 16px 12px max(12px, env(safe-area-inset-bottom)); background: white; }
+.adm-mobile-side > a { padding-left: 6px; }
 .adm-mobile-side > div:last-child { margin-top: auto; }
-.adm-shell[data-compact=true] .adm-side { width: 60px; }
-.adm-shell[data-compact=true] .adm-side :is(.adm-brand a, .adm-nav p, .adm-nav a span, .adm-nav a b, .adm-account span, .adm-account a svg, .adm-survey-btn span) { display: none; }
-.adm-shell[data-compact=true] .adm-side :is(.adm-brand,.adm-nav a,.adm-account a,.adm-survey-btn) { justify-content: center; padding-inline: 0; }
+/* Mode ringkas: hanya ikon, nama menu muncul sebagai tooltip (title). */
+.adm-shell[data-compact=true] .adm-side { width: 72px; padding-inline: 10px; }
+.adm-shell[data-compact=true] .adm-side :is(.adm-brand a, .adm-nav p, .adm-nav a span, .adm-account span, .adm-survey-btn span) { display: none; }
+.adm-shell[data-compact=true] .adm-side .adm-brand { justify-content: center; padding: 0; }
+.adm-shell[data-compact=true] .adm-side :is(.adm-nav a, .adm-survey-btn) { justify-content: center; padding-inline: 0; }
+.adm-shell[data-compact=true] .adm-side .adm-nav a[aria-current]::before { left: -10px; }
+.adm-shell[data-compact=true] .adm-side .adm-nav a b { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 5px; font-size: 10px; line-height: 16px; }
+.adm-shell[data-compact=true] .adm-side .adm-nav > div + div { padding-top: 12px; border-top: 1px solid #eceef3; }
+.adm-shell[data-compact=true] .adm-side .adm-account { flex-direction: column; }
+.adm-shell[data-compact=true] .adm-side .adm-account a { justify-content: center; padding: 4px; }
 @media(max-width: 900px) {
   .adm-side { display: none; }
   .adm-mobile-trigger { display: block; }

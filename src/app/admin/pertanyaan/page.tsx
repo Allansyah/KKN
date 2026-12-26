@@ -1,12 +1,13 @@
 import Link from "next/link"
-import { ArrowDown, ArrowUp, Eye, EyeOff, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react"
-import { deleteFormStep, deleteQuestion, moveFormStep, moveQuestion, resetFormulir, setQuestionActive } from "@/features/survei/pertanyaan.actions"
+import { ArrowDown, ArrowUp, ArchiveRestore, Eye, EyeOff, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react"
+import { deleteFormStep, deleteQuestion, moveFormStep, moveQuestion, purgeQuestion, resetFormulir, restoreQuestion, setQuestionActive } from "@/features/survei/pertanyaan.actions"
 import { ActionButton } from "@/components/admin/action-button"
 import { PageHeader } from "@/components/admin/page-header"
 import { FormStepDialog, QuestionDialog } from "@/features/survei/components/question-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { requireUser } from "@/lib/auth"
+import { can } from "@/lib/permissions"
 import { SISTEM } from "@/features/survei/form-fields"
 import { CONSENT_TEXT, QUESTION_TYPE_LABEL } from "@/lib/labels"
 import { prisma } from "@/lib/prisma"
@@ -23,11 +24,12 @@ const AKHIR = [
 ] as const
 
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
-  await requireUser("survey.manage")
+  const user = await requireUser("survey.manage")
   await seedFormulir()
   const f = await flat(searchParams)
-  const [rows, categories, steps] = await Promise.all([
-    prisma.surveyQuestion.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { ...PILIH_Q, _count: { select: { answers: true } } } }),
+  const [rows, sampah, categories, steps] = await Promise.all([
+    prisma.surveyQuestion.findMany({ where: { deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { ...PILIH_Q, _count: { select: { answers: true } } } }),
+    prisma.surveyQuestion.findMany({ where: { deletedAt: { not: null } }, orderBy: { deletedAt: "desc" }, select: { id: true, label: true, type: true, deletedAt: true, _count: { select: { answers: true } } } }),
     prisma.category.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     langkahForm(),
   ])
@@ -45,8 +47,10 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const milik = (q: Baris) => (q.stepId && dikenal.has(q.stepId) ? q.stepId : survei)
   const isiLangkah = (id: string) => rows.filter((q) => milik(q) === id)
 
+  const lihatSampah = f.langkah === "sampah"
   const akhir = AKHIR.find((a) => a.id === f.langkah)
-  const dipilih = akhir ? null : steps.find((s) => s.id === f.langkah) ?? steps[0]
+  const dipilih = akhir || lihatSampah ? null : steps.find((s) => s.id === f.langkah) ?? steps[0]
+  const superAdmin = can(user, "settings.manage")
   const urutan = dipilih ? steps.indexOf(dipilih) : -1
   const total = steps.length + AKHIR.length
   const tautan = (id: string) => `/admin/pertanyaan?langkah=${id}`
@@ -87,7 +91,10 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
                 <EyeOff />Sembunyikan
               </ActionButton>
             )}
-          {!s && q._count.answers === 0 && <ActionButton variant="ghost" className="text-destructive" aria-label={`Hapus ${q.label}`} action={deleteQuestion.bind(null, q.id)} success="Pertanyaan dihapus." confirm={{ title: "Hapus pertanyaan", text: "Pertanyaan ini belum punya jawaban dan akan dihapus permanen." }}><Trash2 />Hapus</ActionButton>}
+          {!s && (q._count.answers === 0
+            ? <ActionButton variant="ghost" className="text-destructive" aria-label={`Hapus ${q.label}`} action={deleteQuestion.bind(null, q.id)} success="Pertanyaan dihapus." confirm={{ title: "Hapus pertanyaan", text: "Pertanyaan ini belum punya jawaban dan akan dihapus permanen." }}><Trash2 />Hapus</ActionButton>
+            : <ActionButton variant="ghost" className="text-destructive" aria-label={`Hapus ${q.label}`} action={deleteQuestion.bind(null, q.id)} success="Pertanyaan dipindah ke tempat sampah. Jawabannya tetap tersimpan."
+                confirm={{ title: "Pindahkan ke tempat sampah", text: `"${q.label}" hilang dari formulir dan daftar ini. ${q._count.answers} jawaban yang sudah terkumpul tetap tersimpan, dan pertanyaan bisa dipulihkan dari Tempat sampah.` }}><Trash2 />Hapus</ActionButton>)}
         </div>
       </li>
     )
@@ -110,7 +117,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         {[
           { ikon: Pencil, judul: "Ubah", teks: "Ganti tulisan, petunjuk, atau wajib tidaknya, atau pindahkan ke langkah lain." },
           { ikon: EyeOff, judul: "Sembunyikan", teks: "Tidak muncul di formulir. Data yang sudah terkumpul tetap aman dan bisa dipulihkan." },
-          { ikon: Trash2, judul: "Hapus", teks: "Hanya untuk pertanyaan tambahan yang belum pernah dijawab." },
+          { ikon: Trash2, judul: "Hapus", teks: "Untuk pertanyaan tambahan. Yang sudah dijawab masuk tempat sampah dulu, jawabannya tetap aman." },
         ].map(({ ikon: Ikon, judul, teks }) => (
           <li key={judul} className="flex gap-3 bg-card p-4">
             <Ikon className="mt-0.5 size-4 shrink-0 text-biru" aria-hidden />
@@ -157,6 +164,9 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               )
             })}
           </ol>
+          <Link href={tautan("sampah")} aria-current={lihatSampah ? "page" : undefined} className={`${tautanKelas(lihatSampah)} mt-3 ${lihatSampah ? "" : "text-muted-foreground"}`}>
+            <Trash2 className="size-4 shrink-0" aria-hidden />Tempat sampah{sampah.length > 0 && <Badge variant="secondary" className="ml-auto">{sampah.length}</Badge>}
+          </Link>
           <div className="mt-5 hidden border-t pt-4 xl:block"><ResetFormulir /></div>
         </nav>
 
@@ -198,6 +208,32 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
                   <ul aria-label="Pertanyaan yang disembunyikan" className="divide-y">{tersembunyi.map((q, i) => baris(q, i, tersembunyi))}</ul>
                 </div>
               )}
+            </section>
+          )}
+
+          {lihatSampah && (
+            <section aria-label="Tempat sampah" className="rounded-xl border bg-card">
+              <header className="border-b p-4 sm:p-5">
+                <h2 className="flex items-center gap-2 text-xl font-extrabold text-navy"><Trash2 className="size-5" aria-hidden />Tempat sampah</h2>
+                <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">Pertanyaan tambahan yang dihapus padahal sudah punya jawaban. Tidak muncul di formulir, tetapi jawabannya masih tersimpan dan tetap ada di ekspor data. {superAdmin ? "Hapus permanen menghapus pertanyaan beserta semua jawabannya." : "Hanya super admin yang bisa menghapus permanen."}</p>
+              </header>
+              {sampah.length ? (
+                <ul aria-label="Pertanyaan di tempat sampah" className="divide-y">
+                  {sampah.map((q) => (
+                    <li key={q.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5">
+                      <div className="min-w-0 flex-1 basis-64">
+                        <p className="font-semibold">{q.label}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{QUESTION_TYPE_LABEL[q.type]}, {q._count.answers} jawaban, dihapus {q.deletedAt!.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <ActionButton variant="outline" aria-label={`Pulihkan ${q.label}`} action={restoreQuestion.bind(null, q.id)} success="Pertanyaan dipulihkan dalam keadaan disembunyikan. Tampilkan lagi dari langkahnya."><ArchiveRestore />Pulihkan</ActionButton>
+                        {superAdmin && <ActionButton variant="ghost" className="text-destructive" aria-label={`Hapus permanen ${q.label}`} action={purgeQuestion.bind(null, q.id)} success="Pertanyaan dan jawabannya dihapus permanen."
+                          confirm={{ title: "Hapus permanen", text: `"${q.label}" dan ${q._count.answers} jawabannya akan dihapus selamanya, termasuk foto jawaban. Tindakan ini tidak bisa dibatalkan.` }}><Trash2 />Hapus permanen</ActionButton>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="p-5 text-sm text-muted-foreground">Tempat sampah kosong.</p>}
             </section>
           )}
 

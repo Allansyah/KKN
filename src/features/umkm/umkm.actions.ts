@@ -48,7 +48,8 @@ export async function setBannerAction(id: string, key: string | null): Promise<R
       ...(baru ? [prisma.businessImage.create({
         data: { umkmId: id, storageKey: baru, imageUrl: imageUrl(baru), imageType: "BANNER", altText: `Banner ${u.businessName}`, sortOrder: 999 },
       })] : []),
-      prisma.umkm.update({ where: { id }, data: { revision: { increment: 1 }, updatedById: user.id } }),
+      // lastClientKey dikosongkan: tanpa ini, formulir yang terakhir menyimpan dianggap "kiriman ulang" dan lolos cek bentrok.
+      prisma.umkm.update({ where: { id }, data: { revision: { increment: 1 }, lastClientKey: null, updatedById: user.id } }),
     ])
     await cleanupImages(u.images.map((i) => i.storageKey).filter((k) => k !== baru))
     await audit(user.id, "UMKM_BANNER", "Umkm", id, { name: u.businessName, banner: baru ? "dipasang" : "dihapus" })

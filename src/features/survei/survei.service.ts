@@ -26,7 +26,7 @@ export const PILIH_Q = { id: true, label: true, hint: true, type: true, options:
 export async function pertanyaanAktif() {
   await seedFormulir()
   return prisma.surveyQuestion.findMany({
-    where: { OR: [{ isActive: true }, { systemKey: { not: null } }] }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: PILIH_Q,
+    where: { deletedAt: null, OR: [{ isActive: true }, { systemKey: { not: null } }] }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: PILIH_Q,
   })
 }
 
