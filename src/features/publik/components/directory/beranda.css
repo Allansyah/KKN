@@ -42,7 +42,7 @@
 .home-grid { display: grid; gap: 16px; }
 .home-grid.four { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .home-grid.three { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; }
-.home-tile { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; height: 144px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 1px 4px #00255516; }
+.home-tile { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; height: 144px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 1px 4px #00255516; }
 .home-tile img, .home-photo img, .home-avatar img { object-fit: cover; }
 .home-tile .home-tile-img { z-index: -3; transition: transform .3s; }
 .home-tile .home-tile-img.is-top { z-index: -2; opacity: 0; }

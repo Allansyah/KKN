@@ -188,7 +188,6 @@ export async function listPublicProducts(f: Filter, page: number, take = PER_PAG
         },
       },
       f.kind === "PRODUCT" || f.kind === "SERVICE" ? { kind: f.kind } : {},
-      f.featured ? { isFeatured: true } : {},
       q ? {
         OR: [
           { name: { contains: q, mode: "insensitive" } },

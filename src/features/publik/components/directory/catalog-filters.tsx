@@ -41,7 +41,6 @@ export function CatalogFilters({ filter, categories, total, path, mapEnabled }: 
     { name: "status", label: "Status buka", all: "Semua status", options: STATUS },
   ]
   if (!map) fields.push({ name: "kind", label: "Jenis penawaran", all: "Produk dan jasa", options: KIND })
-  if (products) fields.push({ name: "featured", label: "Produk unggulan", all: "Semua produk", options: [{ value: "1", label: "Hanya unggulan" }] })
   const active = fields.flatMap(f => {
     const o = f.options.find(x => x.value === filter[f.name])
     return o ? [{ name: f.name, label: o.label }] : []

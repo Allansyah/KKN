@@ -26,7 +26,7 @@ export default async function Home() {
   const shops = [...new Map([...featured, ...recent.items].map(shop => [shop.id, shop])).values()].slice(0, 4)
   const activeCategories = stats.categories.filter(k => k._count.umkm > 0)
   const photosByCat = await categoryProductPhotos(activeCategories.map(k => k.id))
-  // Tiga kategori yang punya UMKM tayang: yang memiliki foto produk/sampul dulu, lalu yang paling banyak usahanya.
+  // Empat kategori yang punya UMKM tayang: yang memiliki foto produk/sampul dulu, lalu usaha terbanyak (memprioritaskan Kuliner dan makanan saat seri).
   const tiles = activeCategories
     .map(k => {
       const productPhotos = photosByCat[k.id] ?? []
@@ -34,8 +34,13 @@ export default async function Home() {
       const images = productPhotos.length > 0 ? productPhotos : (fallback ? [fallback] : [])
       return { ...k, label: k.name, images }
     })
-    .sort((a, b) => Number(b.images.length > 0) - Number(a.images.length > 0) || b._count.umkm - a._count.umkm || a.label.localeCompare(b.label, "id"))
-    .slice(0, 3)
+    .sort((a, b) =>
+      Number(b.images.length > 0) - Number(a.images.length > 0) ||
+      b._count.umkm - a._count.umkm ||
+      Number(b.slug === "kuliner-dan-makanan") - Number(a.slug === "kuliner-dan-makanan") ||
+      a.label.localeCompare(b.label, "id"),
+    )
+    .slice(0, 4)
   const { s, mapEnabled, signedIn } = context
   const now = new Date()
   const heading = s.heroTitle.split(/(favorit Anda)/i)
@@ -50,7 +55,7 @@ export default async function Home() {
 
       {tiles.length > 0 && <section id="kategori" className="home-section home-categories"><div className="home-wrap">
         <div data-reveal="" className="home-centered"><h2>Jelajahi berdasarkan kategori</h2><p>Pilih bidang usaha warga untuk menemukan layanan dan produk terdekat.</p></div>
-        <div className="home-grid three">{tiles.map((k, i) => (
+        <div className="home-grid four">{tiles.map((k, i) => (
           <CategoryTile key={k.id} href={`/umkm?category=${k.slug}`} label={k.label} count={k._count.umkm} color={k.color} images={k.images} index={i} />
         ))}</div>
       </div></section>}

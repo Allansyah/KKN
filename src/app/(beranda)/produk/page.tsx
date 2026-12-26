@@ -143,7 +143,6 @@ function CatalogProductCard({ product: p, now }: { product: PublicProduct; now: 
 
 export default async function ProductsCatalog({ searchParams }: { searchParams: SearchParams }) {
   const filter = await flat(searchParams)
-  if (filter.featured) filter.featured = "1"
   const rw = filter.area?.match(/^0?([1-9])(?:-\d{2,3})?$/)?.[1]
   filter.area = rw?.padStart(2, "0")
 
