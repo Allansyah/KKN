@@ -32,8 +32,6 @@
 .adm-side-foot { margin-top: auto; display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid #eceef3; }
 .adm-survey-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: 10px; background: #002555; color: #ffffff; font-size: 14px; font-weight: 600; transition: background-color 120ms ease; }
 .adm-survey-btn:hover { background: #296199; }
-.adm-top-survey { display: none; align-items: center; gap: 5px; min-height: 30px; padding: 4px 10px; border-radius: 9999px; background: #002555; color: #ffffff; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-.adm-top-survey:hover { background: #296199; }
 .adm-account { display: flex; align-items: center; gap: 4px; min-width: 0; color: #1a1b1f; }
 .adm-account a { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 6px 8px; border-radius: 10px; }
 .adm-account a:hover, .adm-account button:hover { background: #f3f5f9; }
@@ -75,7 +73,6 @@
 @media(max-width: 900px) {
   .adm-side { display: none; }
   .adm-mobile-trigger { display: block; }
-  .adm-top-survey { display: inline-flex; }
   .adm-top { padding-inline: 12px; }
   .adm-main { padding: 18px 14px; }
 }
