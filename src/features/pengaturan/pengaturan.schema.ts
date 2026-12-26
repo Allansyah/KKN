@@ -60,7 +60,7 @@ export const DEFAULT_SETTINGS: Settings = {
   manager: "Kelurahan Medokan Semampir",
   contactAddress: "",
   contactPhone: "",
-  contactEmail: "",
+  contactEmail: "kel_medokansemampir@surabaya.go.id",
   criteria: [
     "Usaha berada di wilayah pendataan",
     "Usaha masih aktif",

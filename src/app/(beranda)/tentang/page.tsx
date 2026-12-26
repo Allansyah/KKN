@@ -2,48 +2,72 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import {
-  BadgeCheck, ChevronDown, ClipboardCheck, ClipboardList, Globe, LogIn, MapPin, Package,
+  LogIn,
 } from "lucide-react"
 import { Partners } from "@/components/layout/logos"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
-import { listPublic, publicStats } from "@/features/publik/publik.service"
+import { publicStats } from "@/features/publik/publik.service"
 import { imageUrl } from "@/lib/storage"
+import { TentangFaq } from "./tentang-faq"
 import "./tentang.css"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Tentang" }
+
+const STEPS = [
+  {
+    num: "01",
+    title: "Pendataan Lapangan",
+    description:
+      "Petugas survei lapangan melakukan pendataan langsung ke lokasi usaha warga di tiap RW untuk mencatat profil, jam buka, produk unggulan, foto warung, dan titik koordinat.",
+    image: "/mekanisme data/Pendataan Lapangan.webp",
+    alt: "Ilustrasi petugas melakukan pendataan lapangan di lokasi warung UMKM",
+  },
+  {
+    num: "02",
+    title: "Verifikasi Kelurahan",
+    description:
+      "Tim admin Kelurahan Medokan Semampir memeriksa kesesuaian data, kategori usaha, dan nomor kontak WhatsApp sebelum usaha disetujui untuk tayang ke publik.",
+    image: "/mekanisme data/Verifikasi Kelurahan.webp",
+    alt: "Ilustrasi petugas kelurahan memverifikasi profil dan data usaha UMKM",
+  },
+  {
+    num: "03",
+    title: "Publikasi & Pemetaan",
+    description:
+      "Profil usaha terverifikasi langsung terbit di Katalog UMKM, Katalog Produk, dan Peta Sebaran sehingga warga dapat memesan atau menavigasi rute dengan mudah.",
+    image: "/mekanisme data/Publikasi & Pemetaan.webp",
+    alt: "Ilustrasi publikasi profil UMKM dan peta sebaran digital di ponsel",
+  },
+] as const
 
 const FAQ = [
   {
     qDesktop: "Bagaimana cara usaha warga masuk ke direktori ini?",
     qMobile: "Bagaimana cara usaha warga masuk ke direktori?",
     a: "Pendataan dilakukan oleh petugas survei lapangan atau melalui koordinasi dengan pengurus RT/RW dan pihak Kelurahan Medokan Semampir untuk verifikasi lokasi usaha.",
-    open: true,
   },
   {
     qDesktop: "Apakah pendaftaran dan penayangan di direktori berbayar?",
     qMobile: "Apakah layanan penayangan UMKM berbayar?",
     a: "Tidak. Seluruh layanan pendataan, pemetaan, dan penayangan profil UMKM di platform ini gratis bagi pelaku usaha warga Kelurahan Medokan Semampir.",
-    open: false,
   },
   {
     qDesktop: "Bagaimana jika ada perubahan jam buka, harga, atau nomor WhatsApp?",
     qMobile: "Bagaimana jika ada pembaruan jam buka atau harga?",
     a: "Pelaku UMKM dapat menghubungi admin Kelurahan Medokan Semampir atau petugas survei wilayah agar pembaruan data segera disesuaikan pada sistem.",
-    open: false,
   },
 ]
 
 export default async function TentangPage() {
-  const [context, stats, sample] = await Promise.all([
+  const [context, stats] = await Promise.all([
     getDirectoryContext(),
     publicStats(),
-    listPublic({}, 1, 1),
   ])
   const { s, signedIn } = context
   const heroPhoto = s.aboutPhotoKey
     ? imageUrl(s.aboutPhotoKey)
-    : (sample.items[0]?.images[0]?.url ?? "/beranda/kuliner.webp")
+    : "/beranda/tentang-medokan-semampir.webp"
 
   return (
     <DirectoryShell context={context}>
@@ -59,7 +83,7 @@ export default async function TentangPage() {
             <div className="tentang-hero-frame">
               <Image
                 src={heroPhoto}
-                alt="Suasana usaha warga Medokan Semampir"
+                alt="Kelurahan Medokan Semampir KKN Tematik 2026"
                 fill
                 priority
                 sizes="(max-width: 767px) 100vw, 320px"
@@ -71,42 +95,22 @@ export default async function TentangPage() {
 
       {/* 2. Ringkasan Cakupan Data */}
       <section className="tentang-stats" aria-label="Ringkasan cakupan data">
-        <div className="home-wrap tentang-stats-grid">
-          <div data-reveal="" className="tentang-stat-card is-primary">
-            <div className="tentang-stat-icon" aria-hidden="true">
-              <BadgeCheck size={22} />
+        <div className="home-wrap grid grid-cols-3 gap-2 md:gap-6">
+          {[
+            { value: stats.umkm, unit: "UMKM", label: "Terverifikasi kelurahan", image: "/card%20tentang/7%20UMKM.webp" },
+            { value: stats.rws, unit: "RW", label: "Wilayah tercakup pemetaan", image: "/card%20tentang/6%20RW.webp" },
+            { value: stats.products, unit: "Produk", label: "Terdata dan siap dipesan warga", image: "/card%20tentang/44%20Produk.webp" },
+          ].map(({ value, unit, label, image }) => (
+            <div key={unit} data-reveal="" className="tentang-stat-card relative overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-shadow hover:shadow-md">
+              <div className="tentang-stat-copy relative z-10">
+                <p className="tentang-stat-val">{value.toLocaleString("id-ID")} {unit}</p>
+                <p className="tentang-stat-label">{label}</p>
+              </div>
+              <div className="tentang-stat-figure absolute right-0 bottom-0" aria-hidden="true">
+                <Image src={image} alt="" fill sizes="(min-width: 1280px) 170px, (min-width: 768px) 15vw, 30vw" className="object-contain object-bottom" />
+              </div>
             </div>
-            <div>
-              <p className="tentang-stat-val">{stats.umkm} UMKM</p>
-              <p className="tentang-stat-label">Terverifikasi kelurahan</p>
-            </div>
-          </div>
-
-          <div data-reveal="" className="tentang-stat-card">
-            <div className="tentang-stat-icon" aria-hidden="true">
-              <MapPin size={22} />
-            </div>
-            <div>
-              <p className="tentang-stat-val">{stats.rws} RW</p>
-              <p className="tentang-stat-label">
-                <span className="home-wide-only">Wilayah tercakup pemetaan</span>
-                <span className="home-mobile-only">Wilayah tercakup</span>
-              </p>
-            </div>
-          </div>
-
-          <div data-reveal="" className="tentang-stat-card">
-            <div className="tentang-stat-icon" aria-hidden="true">
-              <Package size={22} />
-            </div>
-            <div>
-              <p className="tentang-stat-val">{stats.products} Produk</p>
-              <p className="tentang-stat-label">
-                <span className="home-wide-only">Terdata dan siap dipesan warga</span>
-                <span className="home-mobile-only">Siap dipesan warga</span>
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
@@ -125,44 +129,33 @@ export default async function TentangPage() {
           </div>
 
           <div className="tentang-three-grid">
-            <article data-reveal="" className="tentang-step-card">
-              <div className="tentang-step-head">
-                <div className="tentang-step-icon is-navy" aria-hidden="true">
-                  <ClipboardList size={19} />
+            {STEPS.map((step) => (
+              <article
+                key={step.num}
+                data-reveal=""
+                className="flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div className="relative flex h-48 w-full items-center justify-center overflow-hidden bg-[#f0f7ff]/70 p-4">
+                  <span className="absolute top-3 right-3 z-10 rounded-full border border-slate-200/80 bg-white/90 px-2.5 py-0.5 font-mono text-xs font-semibold tracking-wide text-slate-600 shadow-2xs backdrop-blur-xs">
+                    {step.num}
+                  </span>
+                  <div className="relative h-full w-full">
+                    <Image
+                      src={step.image}
+                      alt={step.alt}
+                      fill
+                      sizes="(max-width: 900px) 100vw, 360px"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
                 </div>
-                <span className="tentang-step-num">01</span>
-                <h3>Pendataan Lapangan</h3>
-              </div>
-              <p>
-                Petugas survei lapangan melakukan pendataan langsung ke lokasi usaha warga di tiap RW untuk mencatat profil, jam buka, produk unggulan, foto warung, dan titik koordinat.
-              </p>
-            </article>
 
-            <article data-reveal="" className="tentang-step-card">
-              <div className="tentang-step-head">
-                <div className="tentang-step-icon is-blue" aria-hidden="true">
-                  <ClipboardCheck size={19} />
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="mb-2 text-lg font-bold text-slate-800">{step.title}</h3>
+                  <p className="text-sm leading-relaxed text-slate-500">{step.description}</p>
                 </div>
-                <span className="tentang-step-num">02</span>
-                <h3>Verifikasi Kelurahan</h3>
-              </div>
-              <p>
-                Tim admin Kelurahan Medokan Semampir memeriksa kesesuaian data, kategori usaha, dan nomor kontak WhatsApp sebelum usaha disetujui untuk tayang ke publik.
-              </p>
-            </article>
-
-            <article data-reveal="" className="tentang-step-card">
-              <div className="tentang-step-head">
-                <div className="tentang-step-icon is-green" aria-hidden="true">
-                  <Globe size={19} />
-                </div>
-                <span className="tentang-step-num">03</span>
-                <h3>Publikasi &amp; Pemetaan</h3>
-              </div>
-              <p>
-                Profil usaha terverifikasi langsung terbit di Katalog UMKM, Katalog Produk, dan Peta Sebaran sehingga warga dapat memesan atau menavigasi rute dengan mudah.
-              </p>
-            </article>
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -184,28 +177,11 @@ export default async function TentangPage() {
       <section className="tentang-section">
         <div className="home-wrap">
           <div className="tentang-faq-wrap">
-            <div data-reveal="" className="tentang-head is-centered">
+            <div data-reveal="" className="tentang-head tentang-faq-heading text-center mb-10">
               <span className="tentang-eyebrow">INFORMASI WARGA</span>
-              <h2>
-                <span className="home-wide-only">Pertanyaan yang sering diajukan</span>
-                <span className="home-mobile-only">Pertanyaan umum</span>
-              </h2>
+              <h2 id="tentang-faq-title">Pertanyaan <em>umum</em></h2>
             </div>
-
-            <div className="tentang-faq-list">
-              {FAQ.map((item) => (
-                <details key={item.qDesktop} open={item.open} data-reveal="" className="tentang-faq-item">
-                  <summary>
-                    <span>
-                      <span className="home-wide-only">{item.qDesktop}</span>
-                      <span className="home-mobile-only">{item.qMobile}</span>
-                    </span>
-                    <ChevronDown size={19} className="tentang-faq-chevron" aria-hidden="true" />
-                  </summary>
-                  <p>{item.a}</p>
-                </details>
-              ))}
-            </div>
+            <TentangFaq items={FAQ} />
           </div>
         </div>
       </section>
