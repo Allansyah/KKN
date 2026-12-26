@@ -69,10 +69,8 @@ function CatalogProductCard({ product: p, now }: { product: PublicProduct; now: 
   const hasRoute = shop.latitude !== null && shop.longitude !== null
 
   return (
-    <article data-reveal="" className="products-card">
-      <ProductPreview product={p} shop={shop}>
-        <button type="button" className="products-card-trigger pv-trigger" aria-label={`Lihat detail ${p.name}`} />
-      </ProductPreview>
+    <ProductPreview product={p} shop={shop} className="products-card">
+      <button type="button" data-pv-open="" aria-haspopup="dialog" className="products-card-trigger pv-trigger" aria-label={`Lihat detail ${p.name}`} />
       <div className="products-card-main">
         <div className="products-card-photo">
           {p.images[0]
@@ -139,7 +137,7 @@ function CatalogProductCard({ product: p, now }: { product: PublicProduct; now: 
           </a>
         )}
       </div>
-    </article>
+    </ProductPreview>
   )
 }
 

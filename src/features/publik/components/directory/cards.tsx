@@ -45,10 +45,8 @@ export function BusinessCard({ shop, now }: { shop: PublicCard; now: Date }) {
 
 export function LocalProduct({ product: p, now }: { product: PublicProduct; now: Date }) {
   const shop = p.umkm
-  return <article data-reveal="" className="home-card home-product">
-    <ProductPreview product={p} shop={shop}>
-      <button type="button" className="pv-trigger" aria-label={`Lihat detail ${p.name}`}><Photo product src={p.images[0]?.url} alt={p.images[0]?.alt ?? p.name} /></button>
-    </ProductPreview>
+  return <ProductPreview product={p} shop={shop} className="home-card home-product">
+    <button type="button" data-pv-open="" aria-haspopup="dialog" className="pv-trigger" aria-label={`Lihat detail ${p.name}`}><Photo product src={p.images[0]?.url} alt={p.images[0]?.alt ?? p.name} /></button>
     <h3>{p.name}</h3>
     {p.price !== null && <p className="home-price">{rupiah(p.price)} {p.priceUnit && <small>/ {p.priceUnit}</small>}</p>}
     <Link className="home-seller" href={`/umkm/${shop.slug}`}><Avatar src={shop.image} /><span>{shop.businessName}</span></Link>
@@ -58,5 +56,5 @@ export function LocalProduct({ product: p, now }: { product: PublicProduct; now:
         : <Link className="home-action primary" href={`/umkm/${shop.slug}`}>Lihat usaha</Link>}
       <RouteLink shop={shop} />
     </div>
-  </article>
+  </ProductPreview>
 }

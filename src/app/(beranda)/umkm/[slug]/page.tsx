@@ -294,8 +294,9 @@ export default async function Page({ params }: Props) {
             {u.products.length > 0 ? (
               <div className="profile-products-grid">
                 {u.products.map((p) => (
-                  <article key={p.id} data-reveal="" className="profile-product-card">
-                    <ProductPreview
+                  <ProductPreview
+                      key={p.id}
+                      className="profile-product-card"
                       product={p}
                       shop={{
                         businessName: u.businessName,
@@ -315,12 +316,11 @@ export default async function Page({ params }: Props) {
                       }}
                       tokoSendiri
                     >
-                      <button type="button" className="profile-product-photo pv-trigger" aria-label={`Lihat detail ${p.name}`}>
+                      <button type="button" data-pv-open="" aria-haspopup="dialog" className="profile-product-photo pv-trigger" aria-label={`Lihat detail ${p.name}`}>
                         {p.images[0]
                           ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(max-width: 767px) 48vw, 260px" />
                           : <Package size={32} aria-hidden="true" />}
                       </button>
-                    </ProductPreview>
 
                     <div className="profile-product-body">
                       <div className="profile-product-copy">
@@ -354,7 +354,7 @@ export default async function Page({ params }: Props) {
                         )}
                       </div>
                     </div>
-                  </article>
+                  </ProductPreview>
                 ))}
               </div>
             ) : (

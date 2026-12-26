@@ -169,3 +169,32 @@
 }
 @keyframes pv-fade { from { opacity: 0; } }
 @keyframes pv-naik { from { transform: translateY(24px); opacity: 0; } }
+
+/* Kartu produk utuh bisa diklik */
+.pv-card { cursor: pointer; transition: box-shadow 150ms ease-out, border-color 150ms ease-out; }
+@media (hover: hover) {
+  .pv-card:hover { box-shadow: 0 6px 20px rgb(0 37 85 / .10); border-color: #b8c9de; }
+}
+.pv-card :is(a, button:not([data-pv-open])) { cursor: pointer; }
+
+/* Varian wajib dipilih sebelum pesan */
+.pv-section.is-error .pv-chip { border-color: #dc2626; }
+.pv-picked.is-error { color: #b91c1c; }
+
+/* Jumlah */
+.pv-qty-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pv-qty-row h3 { margin-bottom: 0; }
+.pv-qty-row h3 small { font-weight: 400; color: var(--sub); }
+.pv-qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.pv-qty button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); cursor: pointer; }
+.pv-qty button:hover:not(:disabled) { background: var(--wash); }
+.pv-qty button:disabled { color: #b5b9c4; cursor: not-allowed; }
+.pv-qty input {
+  width: 56px; height: 44px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
+  border-inline: 1px solid var(--line); outline: none; background: white;
+}
+.pv-qty input:focus-visible { box-shadow: inset 0 0 0 2px #4782bd; }
+
+/* Perkiraan total di atas tombol pesan */
+.pv-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 13px; color: var(--sub); }
+.pv-total strong { font-family: var(--home-display), sans-serif; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }

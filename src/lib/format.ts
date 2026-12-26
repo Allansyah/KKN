@@ -36,6 +36,29 @@ export function waLink(phone: string, produk?: string, varian?: string | null): 
   return `https://wa.me/${phone}?text=${encodeURIComponent(teks)}`
 }
 
+export type Pesanan = {
+  produk: string; varian?: string | null; jumlah: number; satuan?: string | null; harga?: number | null; habis?: boolean
+}
+
+/**
+ * Pesan WhatsApp dari jendela detail produk: produk, pilihan, jumlah, dan perkiraan total (bila harga dicantumkan).
+ * "Perkiraan" karena harga akhir tetap dari penjual (ongkir, pilihan tertentu).
+ */
+export function waPesanan(phone: string, o: Pesanan): string {
+  const jumlah = `${o.jumlah}${o.satuan ? ` ${o.satuan}` : ""}`
+  const baris = [
+    "Halo, saya menemukan usaha Anda melalui Direktori UMKM Medokan Semampir.",
+    o.habis ? "Saya ingin menanyakan stok untuk:" : "Saya ingin memesan:",
+    `- Produk: ${o.produk}`,
+    o.varian && `- Pilihan: ${o.varian}`,
+    `- Jumlah: ${jumlah}`,
+    o.harga != null && `- Perkiraan total: ${rupiah(o.harga * o.jumlah)}${o.jumlah > 1 ? ` (${o.jumlah} x ${rupiah(o.harga)})` : ""}`,
+    "",
+    o.habis ? "Kapan kira-kira tersedia lagi?" : o.harga != null ? "Apakah masih tersedia?" : "Boleh info harga dan ketersediaannya?",
+  ].filter((x) => x !== false && x !== null && x !== undefined)
+  return `https://wa.me/${phone}?text=${encodeURIComponent(baris.join("\n"))}`
+}
+
 export const wilayah = (rw?: string | null, rt?: string | null) =>
   [rt && `RT ${rt}`, rw && `RW ${rw}`].filter(Boolean).join(" / ")
 

@@ -1,11 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Dialog as D } from "radix-ui"
-import { ChevronLeft, ChevronRight, MessageCircle, Package, Store, X } from "lucide-react"
-import { rupiah, waLink } from "@/lib/format"
+import { ChevronLeft, ChevronRight, MessageCircle, Minus, Package, Plus, Store, X } from "lucide-react"
+import { rupiah, waPesanan } from "@/lib/format"
 import { AVAILABILITY_LABEL, KIND_LABEL } from "@/lib/labels"
 import type { PublicProduct } from "@/features/publik/publik.service"
 import "./product-preview.css"
@@ -31,38 +31,59 @@ type Toko = {
 }
 
 const PANJANG = 220
+const MAKS_JUMLAH = 999
+/** Elemen interaktif di dalam kartu tetap menjalankan fungsinya sendiri (tautan toko, WhatsApp, rute). */
+const INTERAKTIF = "a, button, input, select, textarea, label, [role=button]"
 
 /**
- * Detail produk dalam jendela, mengikuti pola umum marketplace: galeri geser, harga, pilihan, cara pesan, penjual,
+ * Detail produk dalam jendela, mengikuti pola umum marketplace: galeri geser, harga, pilihan, jumlah, penjual,
  * dan tombol pesan yang selalu terlihat. HP: sheet dari bawah. Tablet: satu kolom. Desktop: dua kolom.
  * Datanya sama dengan kartu (sudah disaring persetujuan pemilik di publik.service), jadi tidak ada data tambahan yang terbuka.
- * `children` adalah pemicu (foto kartu). `tokoSendiri`: di halaman profil usaha, tautan ke profil disembunyikan.
+ *
+ * Komponen ini merender `<article>` kartu produk (className diteruskan); `children` adalah isi kartu.
+ * Klik di mana saja pada kartu membuka jendela, kecuali tautan/tombol lain di dalamnya.
+ * Untuk keyboard, kartu wajib punya satu tombol ber-atribut `data-pv-open` (biasanya fotonya); fokus kembali ke sana saat ditutup.
+ * `tokoSendiri`: di halaman profil usaha, tautan ke profil disembunyikan.
  */
-export function ProductPreview({ product: p, shop, tokoSendiri = false, children }: {
-  product: Produk; shop: Toko; tokoSendiri?: boolean; children: React.ReactNode
+export function ProductPreview({ product: p, shop, tokoSendiri = false, className, children }: {
+  product: Produk; shop: Toko; tokoSendiri?: boolean; className: string; children: React.ReactNode
 }) {
+  const [buka, setBuka] = useState(false)
   const [wadah, setWadah] = useState<HTMLElement | null>(null)
+  const kartu = useRef<HTMLElement>(null)
+  const bukaJendela = () => {
+    // Dipasang di dalam .home-page supaya font dan warna halaman publik ikut berlaku.
+    setWadah(document.querySelector<HTMLElement>(".home-page"))
+    setBuka(true)
+  }
   return (
-    <D.Root onOpenChange={(buka) => {
-      // Dipasang di dalam .home-page supaya font dan warna halaman publik ikut berlaku.
-      if (buka) setWadah(document.querySelector<HTMLElement>(".home-page"))
-    }}>
-      <D.Trigger asChild>{children}</D.Trigger>
-      <D.Portal container={wadah}>
-        <D.Overlay className="pv-overlay" />
-        <D.Content className="pv-box" aria-describedby={undefined}
-          onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}>
-          <Isi p={p} shop={shop} tokoSendiri={tokoSendiri} />
-        </D.Content>
-      </D.Portal>
-    </D.Root>
+    <>
+      <article ref={kartu} data-reveal="" className={`${className} pv-card`} onClick={(e) => {
+        const t = e.target as Element
+        if (t.closest(INTERAKTIF) && !t.closest("[data-pv-open]")) return
+        if (window.getSelection()?.toString()) return // sedang menyeleksi teks
+        bukaJendela()
+      }}>{children}</article>
+      <D.Root open={buka} onOpenChange={setBuka}>
+        <D.Portal container={wadah}>
+          <D.Overlay className="pv-overlay" />
+          <D.Content className="pv-box" aria-describedby={undefined}
+            onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
+            onCloseAutoFocus={(e) => { e.preventDefault(); kartu.current?.querySelector<HTMLElement>("[data-pv-open]")?.focus() }}>
+            <Isi p={p} shop={shop} tokoSendiri={tokoSendiri} />
+          </D.Content>
+        </D.Portal>
+      </D.Root>
+    </>
   )
 }
 
 function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boolean }) {
   const [lengkap, setLengkap] = useState(false)
-  const [varianAktif, setVarianAktif] = useState<number | null>(null)
-  const [fotoTarget, setFotoTarget] = useState<{ index: number; seq: number } | null>(null)
+  const [varianAktif, setVarianAktif] = useState<number | null>(p.variants.length === 1 ? 0 : null)
+  const [jumlah, setJumlah] = useState(1)
+  const [perluPilih, setPerluPilih] = useState(false)
+  const bagianVarian = useRef<HTMLElement>(null)
   const habis = p.availability === "OUT_OF_STOCK"
   const panjang = (p.description?.length ?? 0) > PANJANG || (p.description?.split("\n").length ?? 0) > 4
   const varianTerpilih = varianAktif !== null ? p.variants[varianAktif] ?? null : null
@@ -100,7 +121,7 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
         <D.Close className="pv-close" aria-label="Tutup"><X size={20} /></D.Close>
       </div>
 
-      <Galeri images={p.images} name={p.name} target={fotoTarget} />
+      <Galeri images={p.images} name={p.name} />
 
       <div className="pv-side">
         <div className="pv-info">
@@ -114,10 +135,11 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
           </p>
 
           {p.variants.length > 0 && (
-            <section className="pv-section">
+            <section ref={bagianVarian} className={`pv-section${perluPilih && !varianTerpilih ? " is-error" : ""}`} aria-labelledby="pv-varian">
               <div className="pv-section-head">
-                <h3>Pilihan tersedia</h3>
-                {varianTerpilih && <span className="pv-picked">Dipilih: {varianTerpilih}</span>}
+                <h3 id="pv-varian">Pilih varian</h3>
+                {varianTerpilih ? <span className="pv-picked">Dipilih: {varianTerpilih}</span>
+                  : perluPilih && <span className="pv-picked is-error" role="alert">Pilih salah satu dulu</span>}
               </div>
               <ul className="pv-chips">
                 {p.variants.map((v, i) => (
@@ -126,19 +148,26 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
                       type="button"
                       className="pv-chip"
                       aria-pressed={varianAktif === i}
-                      onClick={() => {
-                        const next = varianAktif === i ? null : i
-                        setVarianAktif(next)
-                        if (next !== null && p.images.length > 1 && next < p.images.length) {
-                          setFotoTarget((prev) => ({ index: next, seq: (prev?.seq ?? 0) + 1 }))
-                        }
-                      }}
+                      onClick={() => { setVarianAktif(varianAktif === i ? null : i); setPerluPilih(false) }}
                     >
                       {v}
                     </button>
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {shop.whatsapp && (
+            <section className="pv-section pv-qty-row">
+              <h3 id="pv-jumlah">Jumlah{p.priceUnit ? <small> ({p.priceUnit})</small> : null}</h3>
+              <div className="pv-qty" role="group" aria-labelledby="pv-jumlah">
+                <button type="button" aria-label="Kurangi jumlah" disabled={jumlah <= 1} onClick={() => setJumlah(Math.max(1, jumlah - 1))}><Minus size={16} /></button>
+                <input inputMode="numeric" aria-label="Jumlah" value={jumlah}
+                  onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, "")); setJumlah(Math.min(MAKS_JUMLAH, Math.max(1, n || 1))) }}
+                  onFocus={(e) => e.currentTarget.select()} />
+                <button type="button" aria-label="Tambah jumlah" disabled={jumlah >= MAKS_JUMLAH} onClick={() => setJumlah(Math.min(MAKS_JUMLAH, jumlah + 1))}><Plus size={16} /></button>
+              </div>
             </section>
           )}
 
@@ -172,8 +201,20 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
         </div>
 
         <div className="pv-cta">
+          {shop.whatsapp && p.price !== null && (
+            <p className="pv-total"><span>Perkiraan total{jumlah > 1 ? ` (${jumlah} ${p.priceUnit ?? "item"})` : ""}</span><strong>{rupiah(p.price * jumlah)}</strong></p>
+          )}
           {shop.whatsapp
-            ? <a className="pv-order" href={waLink(shop.whatsapp, p.name, varianTerpilih)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} />{habis ? "Tanya stok lewat WhatsApp" : "Pesan lewat WhatsApp"}</a>
+            ? <a className="pv-order" target="_blank" rel="noopener noreferrer"
+                href={waPesanan(shop.whatsapp, { produk: p.name, varian: varianTerpilih, jumlah, satuan: p.priceUnit, harga: p.price, habis })}
+                onClick={(e) => {
+                  if (p.variants.length > 0 && !varianTerpilih) {
+                    e.preventDefault()
+                    setPerluPilih(true)
+                    bagianVarian.current?.scrollIntoView({ block: "center", behavior: "smooth" })
+                    bagianVarian.current?.querySelector<HTMLElement>(".pv-chip")?.focus({ preventScroll: true })
+                  }
+                }}><MessageCircle size={18} />{habis ? "Tanya stok lewat WhatsApp" : "Pesan lewat WhatsApp"}</a>
             : tokoSendiri ? <p className="pv-cta-note">Penjual belum mencantumkan WhatsApp. Lihat cara pesan di halaman ini.</p>
               : <Link className="pv-order" href={`/umkm/${shop.slug}`}><Store size={18} />Lihat profil usaha</Link>}
         </div>
@@ -183,7 +224,7 @@ function Isi({ p, shop, tokoSendiri }: { p: Produk; shop: Toko; tokoSendiri: boo
 }
 
 /** Galeri geser (scroll-snap) dengan penghitung, tombol panah (perangkat ber-mouse), dan thumbnail (layar lebar). */
-function Galeri({ images, name, target }: { images: Produk["images"]; name: string; target?: { index: number; seq: number } | null }) {
+function Galeri({ images, name }: { images: Produk["images"]; name: string }) {
   const jalur = useRef<HTMLDivElement>(null)
   const [aktif, setAktif] = useState(0)
   const banyak = images.length > 1
@@ -195,15 +236,6 @@ function Galeri({ images, name, target }: { images: Produk["images"]; name: stri
     el.scrollTo({ left: n * el.clientWidth, behavior: halus ? "smooth" : "auto" })
     setAktif(n)
   }
-
-  useEffect(() => {
-    if (!target || !images.length) return
-    const el = jalur.current
-    if (!el) return
-    const n = (target.index + images.length) % images.length
-    const halus = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    el.scrollTo({ left: n * el.clientWidth, behavior: halus ? "smooth" : "auto" })
-  }, [target, images.length])
 
   if (!images.length) return <div className="pv-gallery"><div className="pv-empty"><Package size={44} aria-hidden="true" /><span>Belum ada foto</span></div></div>
 

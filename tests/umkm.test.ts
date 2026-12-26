@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from "node:test"
 import sharp from "sharp"
 import { ConflictError } from "../src/lib/errors"
 import { DEFAULT_ADMIN_KKN, can, canAddProduct, canEditUmkm, needsProductReview, type Actor } from "../src/lib/permissions"
-import { tujuanMasuk, waLink } from "../src/lib/format"
+import { tujuanMasuk, waLink, waPesanan } from "../src/lib/format"
 import { getLockedStaff, getLoginLockUntil, LOGIN_LOCK_MINUTES, MAX_LOGIN_FAILURES } from "../src/lib/login-lock"
 import { prisma } from "../src/lib/prisma"
 import { DEFAULT_SETTINGS } from "../src/features/pengaturan/pengaturan.schema"
@@ -422,4 +422,17 @@ test("impor akun dari CSV: login dengan NIM, sandi sementara wajib diganti, pera
   // Dijalankan ulang: akun yang ada dilewati, sandinya tidak berubah.
   assert.match(jalan(), /0 dibuat/)
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: mhs.id } })).passwordHash, mhs.passwordHash)
+})
+
+test("pesan WhatsApp dari detail produk memuat pilihan, jumlah, dan perkiraan total", () => {
+  const teks = (o: Parameters<typeof waPesanan>[1]) => decodeURIComponent(new URL(waPesanan("6281200000002", o)).searchParams.get("text")!)
+  const pesan = teks({ produk: "Es Teh", varian: "Less Sugar", jumlah: 3, satuan: "gelas", harga: 5000 })
+  assert.match(pesan, /Saya ingin memesan:/)
+  assert.match(pesan, /- Pilihan: Less Sugar/)
+  assert.match(pesan, /- Jumlah: 3 gelas/)
+  assert.match(pesan, /- Perkiraan total: Rp 15\.000 \(3 x Rp 5\.000\)/)
+  // Tanpa harga tidak ada total; produk habis menanyakan stok.
+  const tanya = teks({ produk: "Kue", jumlah: 1, harga: null, habis: true })
+  assert.ok(!tanya.includes("Perkiraan total") && !tanya.includes("Pilihan"))
+  assert.match(tanya, /menanyakan stok/)
 })
