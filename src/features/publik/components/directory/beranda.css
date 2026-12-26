@@ -102,7 +102,7 @@
 .home-footer-grid { display: grid; grid-template-columns: 5fr 3fr 4fr; gap: 24px; }
 .home-footer-grid p, .home-footer-grid nav a, .home-footer-grid > div > a:not(.home-brand) { display: block; max-width: 340px; margin-top: 8px; overflow-wrap: anywhere; }
 .home-footer-grid p.home-contact-item, .home-footer-grid > div > a.home-contact-item { display: flex; align-items: flex-start; gap: 8px; max-width: 340px; margin-top: 8px; overflow-wrap: anywhere; }
-.home-contact-item > :first-child { flex: none; margin-top: 1px; color: var(--link); }
+.home-contact-item > svg { flex: none; margin-top: 1px; color: var(--link); }
 .home-contact-item span { min-width: 0; }
 .home-footer h2 { font-size: 14px; font-weight: 600; }
 .home-footer a:hover { text-decoration: underline; }
