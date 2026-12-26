@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { pantau, tanpaMelebar } from "./helpers"
 
-const HALAMAN = ["/", "/umkm", "/produk", "/peta", "/tentang", "/login"]
+const HALAMAN = ["/", "/umkm", "/produk", "/peta", "/tentang", "/faq", "/login"]
 
 for (const url of HALAMAN) {
   test(`halaman publik ${url} terbuka tanpa error`, async ({ page }) => {

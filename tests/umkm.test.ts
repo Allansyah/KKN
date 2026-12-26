@@ -8,11 +8,12 @@ import { tujuanMasuk, waLink, waPesanan } from "../src/lib/format"
 import { getLockedStaff, getLoginLockUntil, LOGIN_LOCK_MINUTES, MAX_LOGIN_FAILURES } from "../src/lib/login-lock"
 import { prisma } from "../src/lib/prisma"
 import { DEFAULT_SETTINGS } from "../src/features/pengaturan/pengaturan.schema"
+import { DEFAULT_FAQ, faqSettingsSchema, getFaqSettings } from "../src/features/faq/faq.schema"
 import { readLocalImage, saveImage } from "../src/lib/storage"
 import { emptyProduct, EMPTY_UMKM, submitIssues, umkmSchema, urlValid, type UmkmForm } from "../src/features/umkm/umkm.schema"
 import { ISIAN_SISTEM } from "../src/features/survei/form-fields"
 import { langkahUntuk, susunLangkah } from "../src/features/survei/form-steps"
-import { getPublic, listPins, listPublic, listPublicProducts } from "../src/features/publik/publik.service"
+import { categoryProductPhotos, getPublic, listPins, listPublic, listPublicProducts } from "../src/features/publik/publik.service"
 import { hideUmkm, publishUmkm, reviewUmkm, submitUmkm } from "../src/features/verifikasi/verifikasi.service"
 import { getStats } from "../src/features/laporan/laporan.service"
 import { langkahForm, loadBekal, pertanyaanAktif, seedFormulir } from "../src/features/survei/survei.service"
@@ -376,6 +377,47 @@ test("satu produk menyimpan dan menampilkan beberapa varian sesuai skema sistem"
   assert.deepEqual(list.items[0].variants, ["Original", "Extra Gula", "Less Sugar"])
   assert.equal(list.items[0].umkm.brand, "Merek Uji")
   assert.match(decodeURIComponent(waLink("6281200000002", "Es Teh", "Extra Gula")), /Es Teh \(pilihan: Extra Gula\)/)
+})
+
+test("foto kategori beranda hanya mengambil produk tayang yang menyetujui PRODUCT_PHOTO", async () => {
+  const f1 = { ...(await saveImage(await sharp({ create: { width: 12, height: 12, channels: 3, background: "green" } }).png().toBuffer())), altText: "" }
+  const f2 = { ...(await saveImage(await sharp({ create: { width: 12, height: 12, channels: 3, background: "yellow" } }).png().toBuffer())), altText: "" }
+  await sampaiTerbit(isi({
+    products: [
+      { ...emptyProduct(), name: "Produk Boleh", images: [f1] },
+      { ...emptyProduct(), name: "Produk Sembunyi", isPublished: false, images: [f2] },
+    ],
+  }))
+  await sampaiTerbit(isi({
+    consents: { ...semuaSetuju, PRODUCT_PHOTO: false },
+    products: [{ ...emptyProduct(), name: "Tanpa Izin Foto", images: [f2] }],
+  }))
+  const fotos = await categoryProductPhotos([categoryId])
+  assert.deepEqual(fotos[categoryId], [`/api/foto/${f1.key}`])
+})
+
+test("FAQ bawaan, validasi, penyimpanan di SiteSetting, dan izin faq.manage", async () => {
+  assert.ok(can(bos, "faq.manage"))
+  assert.ok(!can(kkn, "faq.manage"))
+  assert.ok(can({ ...kkn, permissions: ["faq.manage"] }, "faq.manage"))
+
+  const awal = await getFaqSettings()
+  assert.equal(awal.title, DEFAULT_FAQ.title)
+  assert.ok(awal.items.length >= 4)
+
+  const custom = faqSettingsSchema.parse({
+    title: "FAQ Pemesanan Uji",
+    subtitle: "Panduan uji",
+    items: [
+      { id: "q1", category: "Cara Memesan", question: "Bagaimana cara memesan?", answer: "Klik tombol pesan lewat WhatsApp.", isPublished: true, isExpanded: true },
+      { id: "q2", category: "Pembayaran", question: "Apakah menerima QRIS?", answer: "Ya, sesuai UMKM masing-masing.", isPublished: false, isExpanded: false },
+    ],
+  })
+  await prisma.siteSetting.upsert({ where: { key: "faq" }, update: { value: custom }, create: { key: "faq", value: custom } })
+  const tersimpan = await getFaqSettings()
+  assert.equal(tersimpan.title, "FAQ Pemesanan Uji")
+  assert.equal(tersimpan.items.length, 2)
+  assert.equal(tersimpan.items.filter((i) => i.isPublished).length, 1)
 })
 
 test("impor akun dari CSV: login dengan NIM, sandi sementara wajib diganti, peran DPL hanya melihat", async () => {

@@ -37,6 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     verifikasi && { key: "verifikasi", label: "Verifikasi", badge: pending, alerts: pending },
     can(user, "category.manage") && { key: "kategori", label: "Data master" },
     can(user, "survey.manage") && { key: "pertanyaan", label: "Pertanyaan survei" },
+    can(user, "faq.manage") && { key: "faq", label: "FAQ" },
     can(user, "report.view") && { key: "laporan", label: "Laporan" },
     can(user, "user.manage") && { key: "pengguna", label: "Pengguna" },
     can(user, "audit.view") && { key: "audit", label: "Audit log" },

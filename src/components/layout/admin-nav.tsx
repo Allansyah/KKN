@@ -4,18 +4,18 @@ import { UrlAdminFilters } from "@/components/admin/admin-filters"
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Bell, ChevronRight, ClipboardCheck, FileBarChart, History, LayoutGrid, ListTodo, Menu, Package, PanelLeft, Settings, Smartphone, Store, Tags, Users } from "lucide-react"
+import { Bell, ChevronRight, CircleHelp, ClipboardCheck, FileBarChart, History, LayoutGrid, ListTodo, Menu, Package, PanelLeft, Settings, Smartphone, Store, Tags, Users } from "lucide-react"
 import { Brand } from "@/components/layout/logos"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
-const IKON = { pertanyaan: ListTodo, dashboard: LayoutGrid, umkm: Store, produk: Package, verifikasi: ClipboardCheck, kategori: Tags, laporan: FileBarChart, pengguna: Users, audit: History, pengaturan: Settings }
+const IKON = { pertanyaan: ListTodo, dashboard: LayoutGrid, umkm: Store, produk: Package, verifikasi: ClipboardCheck, kategori: Tags, faq: CircleHelp, laporan: FileBarChart, pengguna: Users, audit: History, pengaturan: Settings }
 export type NavItem = { key: keyof typeof IKON; label: string; badge?: number; alerts?: number; href?: string }
 
 /** Pengelompokan menu mengikuti alur kerja: pantau, kelola data, atur formulir dan laporan, lalu sistem. */
 const GRUP: { label: string | null; keys: NavItem["key"][] }[] = [
   { label: null, keys: ["dashboard"] },
   { label: "Pendataan", keys: ["umkm", "produk", "verifikasi"] },
-  { label: "Pengelolaan", keys: ["kategori", "pertanyaan", "laporan"] },
+  { label: "Pengelolaan", keys: ["kategori", "pertanyaan", "faq", "laporan"] },
   { label: "Sistem", keys: ["pengguna", "audit", "pengaturan"] },
 ]
 
@@ -90,12 +90,6 @@ export function AdminShell({ items, notices, footer, periods, canSurvey = false,
         </nav> : isReview ? <nav className="adm-crumb" aria-label="Lokasi halaman"><ClipboardCheck size={14}/><ChevronRight size={12}/>
           <Link href="/admin/umkm">Data UMKM</Link><ChevronRight size={12}/><span aria-current="page">Periksa Data</span>
         </nav> : <span className="adm-crumb"><CrumbIcon size={14}/><ChevronRight size={12}/>{active?.label ?? "Akun"}</span>}
-        {canSurvey && (
-          <Link href="/survei" prefetch={false} className="adm-top-survey" title="Buka Mode Survei tampilan HP">
-            <Smartphone size={14} aria-hidden="true" />
-            <span>Mode Survei</span>
-          </Link>
-        )}
         {isDashboard && <UrlAdminFilters fields={[{ name: "periode", label: "Periode ringkasan",
           value: periods.find(p => p.key === params.get("periode"))?.key ?? periods[0].key,
           options: periods.map(p => ({ value: p.key, label: p.label })) }]}/>}
