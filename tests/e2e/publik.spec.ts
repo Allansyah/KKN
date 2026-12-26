@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { pantau, tanpaMelebar } from "./helpers"
 
-const HALAMAN = ["/", "/umkm", "/produk", "/peta", "/statistik", "/tentang", "/login"]
+const HALAMAN = ["/", "/umkm", "/produk", "/peta", "/tentang", "/login"]
 
 for (const url of HALAMAN) {
   test(`halaman publik ${url} terbuka tanpa error`, async ({ page }) => {
@@ -12,6 +12,12 @@ for (const url of HALAMAN) {
     p.cek()
   })
 }
+
+test("tautan statistik lama menuju ringkasan di beranda", async ({ page }) => {
+  await page.goto("/statistik")
+  await expect(page).toHaveURL(/\/#katalog$/)
+  await expect(page.locator("#katalog")).toContainText("RW tercakup")
+})
 
 test("profil UMKM terbuka dari katalog", async ({ page }) => {
   const p = pantau(page)
@@ -34,18 +40,22 @@ test("robots, sitemap, dan cek kesehatan", async ({ request }) => {
   expect(await (await request.get("/api/sehat")).json()).toMatchObject({ status: "ok" })
 })
 
-test("foto produk membuka detail produk, Esc menutup dan fokus kembali", async ({ page }) => {
+test("harga pada kartu produk membuka detail produk, Esc menutup dan fokus kembali", async ({ page }) => {
   const p = pantau(page)
   await page.goto("/produk")
-  const foto = page.locator(".products-card .pv-trigger").first()
-  test.skip(!(await foto.count()), "Belum ada produk terbit")
-  const nama = (await foto.getAttribute("aria-label"))!.replace("Lihat detail ", "")
-  await foto.click()
+  const kartu = page.locator(".products-card").first()
+  const pemicu = kartu.locator(".pv-trigger")
+  test.skip(!(await pemicu.count()), "Belum ada produk terbit")
+  const nama = (await pemicu.getAttribute("aria-label"))!.replace("Lihat detail ", "")
+  const harga = kartu.locator(".products-card-price")
+  await harga.scrollIntoViewIfNeeded()
+  const posisi = (await harga.boundingBox())!
+  await page.mouse.click(posisi.x + posisi.width / 2, posisi.y + posisi.height / 2)
   const jendela = page.getByRole("dialog")
   await expect(jendela.getByRole("heading", { name: nama })).toBeVisible()
   await tanpaMelebar(page)
   await page.keyboard.press("Escape")
   await expect(jendela).toBeHidden()
-  await expect(foto).toBeFocused()
+  await expect(pemicu).toBeFocused()
   p.cek()
 })

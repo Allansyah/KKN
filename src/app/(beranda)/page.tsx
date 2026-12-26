@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, BadgeCheck, Expand, LogIn, MapPin, Package, Search } from "lucide-react"
+import { ArrowRight, Expand, LogIn, Search } from "lucide-react"
 import { LeafletMap } from "@/features/peta/components/map"
 import { listFeatured, listPins, listPublic, listPublicProducts, publicStats } from "@/features/publik/publik.service"
 import { BusinessCard, LocalProduct } from "@/features/publik/components/directory/cards"
@@ -49,7 +49,7 @@ export default async function Home() {
       </div></section>}
 
       <section id="katalog" className="home-section"><div className="home-wrap">
-        <div data-reveal="" className="home-heading"><h2>Jelajahi UMKM sekitar Medokan Semampir</h2><AllLink href="/umkm">Lihat semua UMKM</AllLink></div>
+        <div data-reveal="" className="home-heading"><div><h2>Jelajahi UMKM sekitar Medokan Semampir</h2><p>{stats.umkm} UMKM terverifikasi · {stats.rws} RW tercakup</p></div><AllLink href="/umkm">Lihat semua UMKM</AllLink></div>
         {shops.length ? <div className="home-grid three">{shops.map(shop => <BusinessCard key={shop.id} shop={shop} now={now} />)}</div> : <p>Belum ada UMKM yang dipublikasikan.</p>}
       </div></section>
 
@@ -65,11 +65,7 @@ export default async function Home() {
           <Link href="/peta" className="home-pill"><Expand size={15} />Buka peta lengkap</Link>
           {!pins.length && <p className="home-map-empty">Belum ada titik usaha yang dipublikasikan.</p>}
         </div>
-        <dl className="home-stats">
-          <div><BadgeCheck /><dt>{stats.umkm} UMKM</dt><dd>Terverifikasi kelurahan</dd></div>
-          <div><MapPin /><dt>{new Set(pins.map(p => p.rw).filter(Boolean)).size} RW</dt><dd>Wilayah tercakup peta</dd></div>
-          <div><Package /><dt>{stats.products} Produk</dt><dd>Tampil di katalog</dd></div>
-        </dl></div>
+        </div>
       </div></section>}
 
       <section id="tentang" className="home-section home-program"><div className="home-wrap"><div data-reveal="" className="home-banner">

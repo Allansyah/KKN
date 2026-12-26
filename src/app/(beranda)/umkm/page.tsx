@@ -7,8 +7,7 @@ import { listPublic, publicStats } from "@/features/publik/publik.service"
 import { flat, pageNo, type Filter, type SearchParams } from "@/lib/search-params"
 import { BusinessCard } from "@/features/publik/components/directory/cards"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
-import { CatalogFilters } from "./catalog-filters"
-import "./catalog.css"
+import { CatalogFilters } from "@/features/publik/components/directory/catalog-filters"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Katalog UMKM" }
@@ -46,7 +45,7 @@ export default async function Catalog({ searchParams }: { searchParams: SearchPa
   const categories = stats.categories.filter(k => k._count.umkm || k.slug === filter.category).map(k => ({ value: k.slug, label: k.name }))
 
   return <DirectoryShell context={context}>
-    <CatalogFilters filter={filter} categories={categories} total={results.total} mapEnabled={context.mapEnabled} />
+    <CatalogFilters path="/umkm" filter={filter} categories={categories} total={results.total} mapEnabled={context.mapEnabled} />
     <section className="home-wrap catalog-results" aria-label="Daftar UMKM">
       {results.items.length ? <>
         <div className="catalog-grid">{results.items.map(shop => <BusinessCard key={shop.id} shop={shop} now={now} />)}</div>

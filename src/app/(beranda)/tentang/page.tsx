@@ -2,8 +2,9 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import {
-  BadgeCheck, ChevronDown, ClipboardCheck, ClipboardList, Globe, GraduationCap, Landmark, LogIn, MapPin, Package,
+  BadgeCheck, ChevronDown, ClipboardCheck, ClipboardList, Globe, LogIn, MapPin, Package,
 } from "lucide-react"
+import { Partners } from "@/components/layout/logos"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
 import { listPublic, publicStats } from "@/features/publik/publik.service"
 import { imageUrl } from "@/lib/storage"
@@ -167,68 +168,15 @@ export default async function TentangPage() {
       </section>
 
       {/* 4. Mitra & Dukungan Program */}
-      <section className="tentang-section is-tinted">
-        <div className="home-wrap tentang-stack">
-          <div data-reveal="" className="tentang-head">
-            <span className="tentang-eyebrow">KOLABORASI</span>
-            <h2>
+      <section className="tentang-section is-tinted" aria-labelledby="judul-pengelola">
+        <div data-reveal="" className="home-wrap tentang-stack tentang-partners">
+          <header className="tentang-head is-centered">
+            <h2 id="judul-pengelola">
               <span className="home-wide-only">Pihak pengelola dan pendukung program</span>
               <span className="home-mobile-only">Pengelola &amp; pendukung</span>
             </h2>
-          </div>
-
-          <div className="tentang-three-grid">
-            <article data-reveal="" className="tentang-partner-card">
-              <div className="tentang-partner-icon is-navy home-mobile-only" aria-hidden="true">
-                <Landmark size={21} />
-              </div>
-              <div className="tentang-partner-content">
-                <div className="tentang-partner-head">
-                  <span className="tentang-partner-icon is-navy home-wide-only" aria-hidden="true">
-                    <Landmark size={22} />
-                  </span>
-                  <h3>Kota Surabaya</h3>
-                </div>
-                <p>
-                  {s.manager} sebagai pengelola resmi data UMKM wilayah dan fasilitator verifikasi usaha warga.
-                </p>
-              </div>
-            </article>
-
-            <article data-reveal="" className="tentang-partner-card">
-              <div className="tentang-partner-icon is-blue home-mobile-only" aria-hidden="true">
-                <GraduationCap size={21} />
-              </div>
-              <div className="tentang-partner-content">
-                <div className="tentang-partner-head">
-                  <span className="tentang-partner-icon is-blue home-wide-only" aria-hidden="true">
-                    <GraduationCap size={22} />
-                  </span>
-                  <h3>Universitas Dr. Soetomo</h3>
-                </div>
-                <p>
-                  Tim pengembang yang merancang sistem informasi, melaksanakan survei lapangan, serta mendampingi pelaku usaha.
-                </p>
-              </div>
-            </article>
-
-            <article data-reveal="" className="tentang-partner-card">
-              <div className="tentang-partner-icon is-amber home-mobile-only" aria-hidden="true">
-                <BadgeCheck size={21} />
-              </div>
-              <div className="tentang-partner-content">
-                <div className="tentang-partner-head">
-                  <span className="tentang-partner-icon is-amber home-wide-only" aria-hidden="true">
-                    <BadgeCheck size={22} />
-                  </span>
-                  <h3>Diktisaintek Berdampak</h3>
-                </div>
-                <p>
-                  Dukungan program pengabdian masyarakat berbasis teknologi untuk memperkuat ekonomi lokal tingkat kelurahan.
-                </p>
-              </div>
-            </article>
-          </div>
+          </header>
+          <Partners />
         </div>
       </section>
 

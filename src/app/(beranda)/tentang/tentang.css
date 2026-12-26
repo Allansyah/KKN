@@ -238,57 +238,8 @@
 }
 
 /* 4. Mitra & Kolaborasi */
-.tentang-partner-card {
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid var(--line);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tentang-partner-content {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tentang-partner-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tentang-partner-icon {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-}
-
-.tentang-partner-icon.is-navy {
-  color: var(--ink);
-}
-
-.tentang-partner-icon.is-blue {
-  color: var(--link);
-}
-
-.tentang-partner-icon.is-amber {
-  color: #b45309;
-}
-
-.home-page .tentang-partner-card h3 {
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.tentang-partner-card p {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--sub);
+.tentang-partners > div {
+  justify-content: center;
 }
 
 /* 5. FAQ */
@@ -585,33 +536,6 @@
   .tentang-step-card p {
     font-size: 12.5px;
     line-height: 18px;
-  }
-
-  .tentang-partner-card {
-    flex-direction: row;
-    align-items: flex-start;
-    padding: 14px;
-    gap: 12px;
-  }
-
-  .tentang-partner-card > .tentang-partner-icon {
-    display: grid;
-    margin-top: 2px;
-  }
-
-  .tentang-partner-head {
-    display: block;
-  }
-
-  .tentang-partner-content {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .home-page .tentang-partner-card h3 {
-    font-size: 14px;
-    line-height: 20px;
   }
 
   .tentang-faq-list {

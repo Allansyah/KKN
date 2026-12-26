@@ -3,8 +3,8 @@
 .catalog-hero h1 { font-size: clamp(28px, 3vw, 34px); font-weight: 700; line-height: 1.23; letter-spacing: -.25px; }
 /* Bar pencarian: [ikon] [kata kunci] [Cari] [ikon filter]. Panel filter terbuka di bawahnya. */
 .catalog-search { position: relative; width: min(46%, 470px); }
-.catalog-hero form { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; background: white; color: var(--sub); border-radius: 40px; box-shadow: 0 4px 12px #00142b33; }
-.catalog-hero form:has(input:focus-visible) { outline: 3px solid #8dbffd; outline-offset: 2px; }
+.catalog-hero #catalog-search { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; background: white; color: var(--sub); border-radius: 40px; box-shadow: 0 4px 12px #00142b33; }
+.catalog-hero #catalog-search:has(input:focus-visible) { outline: 3px solid #8dbffd; outline-offset: 2px; }
 .catalog-hero input { flex: 1; min-width: 0; color: #1a1b1f; outline: none; }
 .catalog-submit { color: white; background: var(--ink); border-radius: 40px; padding: 8px 18px; cursor: pointer; font-weight: 600; }
 .catalog-filter-btn { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); background: #eef2f8; cursor: pointer; }
@@ -13,7 +13,7 @@
 .catalog-submit:focus-visible, .catalog-filter-btn:focus-visible, .catalog-filter button:focus-visible, .catalog-filter select:focus-visible,
 .catalog-reset:focus-visible, .catalog-active a:focus-visible, .catalog-map-link:focus-visible { outline: 3px solid #8dbffd; outline-offset: 2px; }
 
-.catalog-filter:not([hidden]) {
+.catalog-filter {
   position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; display: grid; gap: 14px; width: min(360px, 100%);
   padding: 16px; background: white; color: #1d1e22; border-radius: 16px; box-shadow: 0 18px 40px #00142b40, 0 2px 6px #00142b1f; cursor: auto;
 }
@@ -70,7 +70,7 @@
   .catalog-search { width: 100%; }
   .catalog-hero input { font-size: 16px; }
   .catalog-submit { font-size: 13px; padding-inline: 14px; }
-  .catalog-filter:not([hidden]) { width: 100%; }
+  .catalog-filter { width: 100%; }
   .catalog-filter select { font-size: 16px; }
   .catalog-bar { padding-block: 12px; }
   .catalog-count { font-size: 14px; }

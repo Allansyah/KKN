@@ -10,7 +10,7 @@ import { listPublicProducts, publicStats, type PublicProduct } from "@/features/
 import { rupiah, waLink } from "@/lib/format"
 import { KIND_LABEL } from "@/lib/labels"
 import { flat, pageNo, type Filter, type SearchParams } from "@/lib/search-params"
-import { ProductFilters } from "./product-filters"
+import { CatalogFilters } from "@/features/publik/components/directory/catalog-filters"
 import { ProductPreview } from "@/features/publik/components/product-preview"
 import "./products.css"
 
@@ -70,14 +70,15 @@ function CatalogProductCard({ product: p, now }: { product: PublicProduct; now: 
 
   return (
     <article data-reveal="" className="products-card">
+      <ProductPreview product={p} shop={shop}>
+        <button type="button" className="products-card-trigger pv-trigger" aria-label={`Lihat detail ${p.name}`} />
+      </ProductPreview>
       <div className="products-card-main">
-        <ProductPreview product={p} shop={shop}>
-          <button type="button" className="products-card-photo pv-trigger" aria-label={`Lihat detail ${p.name}`}>
-            {p.images[0]
-              ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(min-width: 980px) 240px, 45vw" />
-              : <Package size={34} aria-hidden="true" />}
-          </button>
-        </ProductPreview>
+        <div className="products-card-photo">
+          {p.images[0]
+            ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(min-width: 980px) 240px, 45vw" />
+            : <Package size={34} aria-hidden="true" />}
+        </div>
 
         <div className="products-card-tags">
           <span className="products-card-cat">{catLabel}</span>
@@ -144,6 +145,7 @@ function CatalogProductCard({ product: p, now }: { product: PublicProduct; now: 
 
 export default async function ProductsCatalog({ searchParams }: { searchParams: SearchParams }) {
   const filter = await flat(searchParams)
+  if (filter.featured) filter.featured = "1"
   const rw = filter.area?.match(/^0?([1-9])(?:-\d{2,3})?$/)?.[1]
   filter.area = rw?.padStart(2, "0")
 
@@ -165,7 +167,7 @@ export default async function ProductsCatalog({ searchParams }: { searchParams: 
 
   return (
     <DirectoryShell context={context}>
-      <ProductFilters filter={filter} categories={categories} total={results.total} />
+      <CatalogFilters path="/produk" filter={filter} categories={categories} total={results.total} />
 
       <section id="produk" className="home-wrap products-results" aria-label="Daftar Produk Lokal">
         {results.items.length > 0 ? (

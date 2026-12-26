@@ -24,6 +24,7 @@ const CSP = [
 ].join("; ")
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.1.40"],
   // Data harus selalu terbaru dan dibaca per permintaan, jadi Cache Components tidak dipakai.
   turbopack: {
     rules: {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
+import { CatalogFilters } from "@/features/publik/components/directory/catalog-filters"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
 import { listPins, publicStats } from "@/features/publik/publik.service"
 import { flat, type SearchParams } from "@/lib/search-params"
@@ -26,21 +27,24 @@ export default async function PetaPage({ searchParams }: { searchParams: SearchP
     ]),
   ]
 
-  const rw = filter.area?.match(/^0?([1-9])(?:-\d{2,3})?$/)?.[1]?.padStart(2, "0") ?? ""
-  const initialCat = filter.category
-    ? (stats.categories.find((c) => c.slug === filter.category || c.name === filter.category)?.name ?? "")
-    : ""
+  filter.area = filter.area?.match(/^0?([1-9])(?:-\d{2,3})?$/)?.[1]?.padStart(2, "0")
+  const category = stats.categories.find(c => c.slug === filter.category || c.name === filter.category)?.name ?? filter.category
+  filter.category = categories.includes(category ?? "") ? category : undefined
+  const keyword = filter.q?.trim().toLowerCase()
+  const filtered = pins.filter(pin => {
+    const rw = pin.rw?.padStart(2, "0")
+    if (filter.area && rw !== filter.area) return false
+    if (filter.category && pin.category !== filter.category) return false
+    if (filter.status === "open" && pin.status !== "Buka") return false
+    return !keyword || [pin.name, pin.address, pin.category, rw && `RW ${rw}`, rw && `RW ${Number(rw)}`]
+      .filter(Boolean).join(" ").toLowerCase().includes(keyword)
+  })
+  const isFiltered = Boolean(keyword || filter.area || filter.category || filter.status === "open")
 
   return (
     <DirectoryShell context={context}>
-      <PetaExplorer
-        pins={pins}
-        categories={categories}
-        initialQuery={filter.q ?? ""}
-        initialRw={rw}
-        initialCategory={initialCat}
-        initialSlug={filter.umkm}
-      />
+      <CatalogFilters path="/peta" filter={filter} categories={categories.map(name => ({ value: name, label: name }))} total={filtered.length} />
+      <PetaExplorer pins={filtered} isFiltered={isFiltered} initialSlug={filter.umkm} />
     </DirectoryShell>
   )
 }
