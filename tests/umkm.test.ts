@@ -222,11 +222,14 @@ test("foto dikodekan ulang, EXIF dibuang, file palsu ditolak", async () => {
   assert.equal(await readLocalImage("../../.env"), null)
 })
 
-test("setelah masuk hanya boleh kembali ke mode survei, bukan ke situs lain", () => {
+test("setelah masuk hanya boleh kembali ke mode survei atau dashboard, bukan ke situs lain", () => {
   const id = "0b8f4a52-1c1d-4e57-9d0e-1f2a3b4c5d6e"
   assert.equal(tujuanMasuk("/survei"), "/survei")
   assert.equal(tujuanMasuk(`/survei/isi?id=${id}`), `/survei/isi?id=${id}`)
-  for (const x of [null, "https://jahat.id", "//jahat.id", "/survei/../admin", "/survei@jahat.id", "/survei\n//jahat.id"]) assert.equal(tujuanMasuk(x), "/admin/dashboard")
+  assert.equal(tujuanMasuk(`/admin/umkm/${id}`), `/admin/umkm/${id}`)
+  assert.equal(tujuanMasuk("/admin/umkm?q=kue&status=DRAFT"), "/admin/umkm?q=kue&status=DRAFT")
+  for (const x of [null, "https://jahat.id", "//jahat.id", "/survei/../admin", "/survei@jahat.id", "/survei\n//jahat.id",
+    "/admin//jahat.id", "/admin/../../x", "/admin\\jahat.id", "/admin@jahat.id", "/admin/x\n//jahat.id", "/administrator"]) assert.equal(tujuanMasuk(x), "/admin/dashboard")
 })
 
 test("daftar tugas di HP tidak memuat kontak, alamat, atau nama pemilik", async () => {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, Loader2, Save, Send, Smartphone } from "lucide-react"
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, FlaskConical, ListChecks, Loader2, Save, Send, Smartphone } from "lucide-react"
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { cn } from "cn"
@@ -199,6 +199,7 @@ export function UmkmForm({
                     <SyncLine sync={sync} lokal="Tersimpan di browser ini" desktop />
                   </div>
                   <div className="umkm-edit-actions">
+                    {ISI_UJI_AKTIF && bisaKirim && <IsiUji categories={categories} scales={scales} questions={questions} />}
                     <button
                       type="button"
                       className="umkm-edit-btn-outline"
@@ -362,6 +363,7 @@ export function UmkmForm({
 
           <section className="mx-auto w-full max-w-[30rem] space-y-4 px-4 pt-6">
             <SyncDetail sync={sync} id={id} survei={survei} />
+            {ISI_UJI_AKTIF && bisaKirim && <IsiUji categories={categories} scales={scales} questions={questions} />}
             {revisionNote && (
               <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-950">
                 <strong>Catatan revisi:</strong> <span className="whitespace-pre-line">{revisionNote}</span>
@@ -429,6 +431,33 @@ export function UmkmForm({
         </form>
       </PhotoQueue>
     </FormProvider>
+  )
+}
+
+/** Tombol uji tampil saat `npm run dev`, atau di build produksi bila NEXT_PUBLIC_ISI_UJI="1". */
+const ISI_UJI_AKTIF = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ISI_UJI === "1"
+
+/** KHUSUS PENGUJIAN: mengisi semua isian dengan data dan foto acak. Tidak tampil di build produksi. */
+function IsiUji({ categories, scales, questions }: { categories: { id: string; name: string }[]; scales: Skala[]; questions: SurveyQ[] }) {
+  const form = useFormContext<Values>()
+  const [sibuk, setSibuk] = useState(false)
+  async function isi() {
+    setSibuk(true)
+    try {
+      const { buatIsianUji } = await import("@/features/survei/isi-uji")
+      const v = await buatIsianUji({ categories, scales, questions })
+      for (const k of Object.keys(v) as (keyof Values)[]) form.setValue(k, v[k] as never, { shouldDirty: true, shouldValidate: true })
+      toast.success(`Terisi data uji: ${v.businessName}. Klik lagi untuk data lain.`)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setSibuk(false)
+    }
+  }
+  return (
+    <Button type="button" size="lg" variant="outline" className="border-dashed border-amber-600 text-amber-900" disabled={sibuk} onClick={isi}>
+      {sibuk ? <Loader2 className="animate-spin" /> : <FlaskConical />}Isi data uji
+    </Button>
   )
 }
 
