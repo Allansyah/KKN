@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, FlaskConical, ListChecks, Loader2, Save, Send, Smartphone } from "lucide-react"
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CloudOff, FlaskConical, Loader2, Save, Send, Smartphone } from "lucide-react"
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { cn } from "cn"
@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { langkahUntuk, susunLangkah, type FormStepDef, type Langkah } from "@/features/survei/form-steps"
 import { KirimGagal, submitUmkm } from "@/features/survei/offline/draft"
-import { submitIssues, umkmSchema, type SurveyQ, type UmkmForm as Values } from "@/features/umkm/umkm.schema"
+import { fotoJawaban, submitIssues, umkmSchema, type SurveyQ, type UmkmForm as Values } from "@/features/umkm/umkm.schema"
+import { fotoLokal, hapusFoto } from "@/features/survei/offline/foto"
 import "./umkm-edit.css"
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
@@ -446,6 +447,9 @@ function IsiUji({ categories, scales, questions }: { categories: { id: string; n
     try {
       const { buatIsianUji } = await import("@/features/survei/isi-uji")
       const v = await buatIsianUji({ categories, scales, questions })
+      // Foto uji sebelumnya yang belum terunggah dibuang dari perangkat supaya tidak menumpuk.
+      const lama = form.getValues()
+      for (const f of [...lama.images, ...lama.products.flatMap((p) => p.images), ...fotoJawaban(lama.answers)]) if (fotoLokal(f.url)) void hapusFoto(f.key)
       for (const k of Object.keys(v) as (keyof Values)[]) form.setValue(k, v[k] as never, { shouldDirty: true, shouldValidate: true })
       toast.success(`Terisi data uji: ${v.businessName}. Klik lagi untuk data lain.`)
     } catch (e) {

@@ -92,7 +92,7 @@ function jawaban(q: SurveyQ): AnswerValue | Promise<AnswerValue> {
     case "SINGLE_CHOICE": return q.options.length ? salah(q.options) : ""
     case "YES_NO": return salah(["Ya", "Tidak"])
     case "MULTI_CHOICE": return q.options.length ? beberapa(q.options) : []
-    case "PHOTO": return Promise.all(Array.from({ length: acak(1, 2) }, (_, i) => foto(q.label, `Jawaban foto ${i + 1}`)))
+    case "PHOTO": return Promise.all([foto(q.label, "Jawaban foto")])
   }
 }
 
@@ -109,17 +109,18 @@ export async function buatIsianUji({ categories, scales, questions }: {
   const wa = telepon()
   const akun = slug(nama) + acak(1, 99)
 
-  const produk: ProductForm[] = await Promise.all(beberapa(j.produk, 1, 4).map(async ([p, harga], n) => ({
+  const produk: ProductForm[] = await Promise.all(beberapa(j.produk, 1, 3).map(async ([p, harga], n) => ({
     id: uuid(), name: p, kind: j.jasa ? "SERVICE" : "PRODUCT", category: kat?.name ?? "", priceUnit: j.satuan,
     description: `${p} buatan sendiri, ${salah(["dibuat setiap pagi", "bisa pesan dulu", "tanpa pengawet", "rasa khas rumahan", "dikerjakan rapi"])}.`,
     price: Math.round((harga * (0.8 + Math.random() * 0.6)) / 500) * 500, showPrice: peluang(0.8),
     variants: peluang(0.5) ? beberapa(["Original", "Pedas", "Manis", "Jumbo", "Mini", "Cokelat", "Keju"], 1, 3).join(", ") : "",
     availability: peluang(0.85) ? "AVAILABLE" : "OUT_OF_STOCK",
     acceptsCustomOrder: peluang(0.4), acceptsPreorder: peluang(0.4), isFeatured: n === 0, isPublished: true,
-    images: await Promise.all(Array.from({ length: acak(1, 2) }, (_, i) => foto(p, `Foto produk ${i + 1}`))),
+    images: [await foto(p, "Foto produk")],
   })))
 
-  const tipeFoto = ["MAIN", "STOREFRONT", ...beberapa(["PRODUCT", "PACKAGING", "PRODUCTION", "OTHER"] as const, 1, 3)] as const
+  // Foto sengaja sedikit: unggahan dibatasi 60 foto per 5 menit per akun (api/admin/foto).
+  const tipeFoto = ["MAIN", "STOREFRONT", salah(["PRODUCT", "PACKAGING", "PRODUCTION", "OTHER"] as const)] as const
   const images = await Promise.all(tipeFoto.map(async (t) => ({ ...(await foto(nama, IMAGE_TYPE_LABEL[t])), altText: "", imageType: t })))
 
   const answers: Record<string, AnswerValue> = {}
