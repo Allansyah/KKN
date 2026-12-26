@@ -25,4 +25,6 @@ export async function simpanFoto(isi: Blob): Promise<{ key: string; url: string 
   return { key, url: AWALAN + key }
 }
 export const ambilFoto = (key: string) => jalankan<Blob | undefined>("readonly", (s) => s.get(key))
+/** Hapus semua foto lokal (hanya bila tidak ada isian tertunda yang masih memakainya). */
+export const hapusSemuaFoto = () => jalankan("readwrite", (s) => s.clear()).catch(() => {})
 export const hapusFoto = (key: string) => jalankan("readwrite", (s) => s.delete(key)).catch(() => {})

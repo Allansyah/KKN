@@ -8,8 +8,9 @@ import { PasangAplikasi } from "@/features/survei/components/pwa"
 import { Button } from "@/components/ui/button"
 import { cn } from "cn"
 import { VERIFICATION_LABEL } from "@/lib/labels"
-import { ambil, readBekal, writeBekal, type Bekal } from "@/features/survei/offline/bekal"
+import { ambil, hapusBekal, readBekal, writeBekal, type Bekal } from "@/features/survei/offline/bekal"
 import { dropDraft, listDrafts, sendDraft, type Gagal, type LocalDraft } from "@/features/survei/offline/draft"
+import { jumlahDrafLokal } from "@/features/survei/offline/keluar"
 import type { SurveiHomeData } from "@/features/survei/survei.service"
 
 type Jaringan = "muat" | "online" | "offline" | "login" | "ditolak"
@@ -36,7 +37,10 @@ export function SurveyHome() {
         setCatatan(revisionNotes ?? {})
       }
       const r = await ambil<SurveiHomeData>("/api/survei")
+      // Sesi berakhir atau sudah keluar: kunci mode survei. Isian tersimpan baru terlihat lagi setelah petugasnya masuk.
+      const kunci = () => { hapusBekal(); setBekal(null); setTertunda([]); setJaringan("login") }
       if (!("data" in r)) {
+        if (r.gagal === "login") return kunci()
         const lama = readBekal()
         setBekal(lama)
         setCatatan({})
@@ -56,7 +60,8 @@ export function SurveyHome() {
         if (g) masalah[id] = g
         else terkirim++
         setTertunda(listDrafts(userId))
-        if (g?.status === "offline" || g?.status === "login") { setJaringan(g.status); break }
+        if (g?.status === "login") { kunci(); return }
+        if (g?.status === "offline") { setJaringan(g.status); break }
       }
       setGagal(masalah)
       if (terkirim) {
@@ -93,6 +98,9 @@ export function SurveyHome() {
       <main className="m-auto flex w-full max-w-sm flex-col items-start gap-4 p-6">
         <h1 className="text-2xl font-extrabold text-navy">Survei UMKM</h1>
         <p className="text-muted-foreground">{offline ? "Masuk sekali saat ada internet. Setelah itu pendataan bisa dilakukan tanpa sinyal." : jaringan === "ditolak" ? "Akun ini tidak punya izin mendata UMKM." : "Masuk dengan akun petugas untuk mulai mendata."}</p>
+        {jaringan === "login" && jumlahDrafLokal() > 0 && (
+          <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Ada isian tersimpan di HP ini yang belum terkirim. Isian itu terkunci dan akan muncul lagi setelah petugasnya masuk dengan akun yang sama.</p>
+        )}
         {offline ? <Button size="xl" className="w-full" disabled={sibuk} onClick={segarkan}><RefreshCw />Coba lagi</Button>
           : <Button asChild size="xl" className="w-full"><a href={jaringan === "ditolak" ? "/admin/dashboard" : "/login?ke=/survei"}>{jaringan === "ditolak" ? "Ke dashboard" : "Masuk"}</a></Button>}
       </main>

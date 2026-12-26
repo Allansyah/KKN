@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma"
 import { langkahForm, seedFormulir } from "@/features/survei/survei.service"
 import { can } from "@/lib/permissions"
 import { cleanupImages } from "@/features/umkm/umkm.service"
+import { pilihanTerpakai } from "@/features/survei/pilihan"
 
 const segar = () => revalidatePath("/admin", "layout")
 const PILIHAN = ["SINGLE_CHOICE", "MULTI_CHOICE"]
@@ -49,6 +50,14 @@ export async function saveQuestion(input: QuestionInput): Promise<Result> {
       if (lama.stepId !== stepId) Object.assign(data, { sortOrder: await akhirUrutan() })
       // Jawaban lama disimpan sesuai jenisnya, jadi jenis tidak boleh diganti setelah ada jawaban.
       if (lama._count.answers && lama.type !== d.type) throw new UserError("Jenis jawaban tidak bisa diganti karena sudah ada jawaban. Buat pertanyaan baru saja.")
+      // Jawaban lama hanya sah bila pilihannya masih ada; pilihan yang sudah dipakai tidak boleh dihapus atau diganti namanya.
+      if (PILIHAN.includes(lama.type) && lama._count.answers && lama.options.some((o) => !data.options.includes(o))) {
+        const jawaban = await prisma.surveyAnswer.findMany({ where: { questionId: id }, select: { value: true } })
+        const terpakai = pilihanTerpakai(lama.options, data.options, jawaban.map((j) => j.value))
+        if (terpakai.length) {
+          throw new UserError(`Pilihan ${terpakai.map((o) => `"${o}"`).join(", ")} sudah dipakai di jawaban UMKM, jadi tidak bisa dihapus atau diganti namanya. Tambahkan pilihan baru saja.`)
+        }
+      }
       await prisma.surveyQuestion.update({ where: { id }, data })
     } else {
       const q = await prisma.surveyQuestion.create({ data: { ...data, sortOrder: await akhirUrutan() } })

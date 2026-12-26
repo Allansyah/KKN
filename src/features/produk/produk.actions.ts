@@ -27,8 +27,7 @@ export async function saveProductAction(umkmId: string, input: ProductForm): Pro
     if (!u || !(ada ? canEditUmkm(user, u) : canAddProduct(user, u))) throw new UserError("Produk UMKM ini tidak dapat Anda ubah.")
     const lama = await prisma.productImage.findMany({ where: { productId: p.id, product: { umkmId } } })
     await prisma.$transaction(async (tx) => {
-      await writeProduct(tx, umkmId, p)
-      if (!ada && needsProductReview(user, u)) await tx.product.update({ where: { id: p.id }, data: { needsReview: true } })
+      await writeProduct(tx, umkmId, p, undefined, needsProductReview(user, u))
       await tx.umkm.update({ where: { id: umkmId }, data: { revision: { increment: 1 }, lastClientKey: null, updatedById: user.id } })
       await audit(user.id, "PRODUCT_SAVE", "Product", p.id, { name: p.name, umkm: u.businessName }, tx)
     })

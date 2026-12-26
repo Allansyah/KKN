@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { LogOut } from "lucide-react"
-import { logout } from "@/features/auth/auth.actions"
+import { LogoutForm } from "@/features/auth/components/logout-form"
 import { AdminShell, type NavItem } from "@/components/layout/admin-nav"
 import { dashboardPeriod } from "./dashboard/period"
 import { Instrument_Sans, Red_Hat_Display } from "next/font/google"
@@ -53,7 +53,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const initials = user.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()
   const akun = <div className="adm-account">
     <Link href="/admin/akun" title={`Akun saya: ${user.email}`}><b aria-hidden="true">{initials}</b><span><strong>{user.name}</strong><small>{peran?.description || user.role}</small></span></Link>
-    <form action={logout}><button title="Keluar" aria-label="Keluar"><LogOut size={17} aria-hidden="true"/></button></form>
+    <LogoutForm><button title="Keluar" aria-label="Keluar"><LogOut size={17} aria-hidden="true"/></button></LogoutForm>
   </div>
   return <div className={`${body.variable} ${display.variable}`}>
     <AdminShell items={items} notices={notices} footer={akun} periods={dashboardPeriod().options} canSurvey={can(user, "umkm.create")}>{children}</AdminShell>

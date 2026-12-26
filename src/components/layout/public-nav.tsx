@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LogOut, Menu } from "lucide-react"
 import { cn } from "cn"
-import { logout } from "@/features/auth/auth.actions"
+import { LogoutForm } from "@/features/auth/components/logout-form"
 import { MENU } from "@/components/layout/menu"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -30,7 +30,7 @@ export function PublicNav({ name, menu = MENU }: { name: string | null; menu?: r
         <div className="ml-2 hidden items-center gap-2 border-l pl-4 lg:flex">
           <span className="hidden max-w-[14ch] truncate text-sm font-semibold text-navy xl:inline" title={name}>{name}</span>
           <Button asChild variant="outline"><Link href="/admin" title={`Masuk sebagai ${name}`}>Dashboard</Link></Button>
-          <form action={logout}><Button variant="ghost" aria-label="Keluar" title="Keluar"><LogOut /><span className="max-xl:hidden">Keluar</span></Button></form>
+          <LogoutForm><Button variant="ghost" aria-label="Keluar" title="Keluar"><LogOut /><span className="max-xl:hidden">Keluar</span></Button></LogoutForm>
         </div>
       )}
       <Sheet open={buka} onOpenChange={setBuka}>
@@ -43,7 +43,7 @@ export function PublicNav({ name, menu = MENU }: { name: string | null; menu?: r
               <p className="truncate px-4 text-sm font-semibold text-navy" title={name}>{name}</p>
               <div className="mt-3 flex flex-col gap-2">
                 <Button asChild className="h-11 w-full"><Link href="/admin" onClick={() => setBuka(false)}>Dashboard</Link></Button>
-                <form action={logout}><Button variant="ghost" className="h-11 w-full justify-start"><LogOut />Keluar</Button></form>
+                <LogoutForm><Button variant="ghost" className="h-11 w-full justify-start"><LogOut />Keluar</Button></LogoutForm>
               </div>
             </div>
           )}

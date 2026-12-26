@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react"
 import { UmkmForm } from "@/features/survei/components/umkm-form"
 import { Button } from "@/components/ui/button"
 import { uuid } from "@/lib/format"
-import { ambil, readBekal, writeBekal } from "@/features/survei/offline/bekal"
+import { ambil, hapusBekal, readBekal, writeBekal } from "@/features/survei/offline/bekal"
 import { readDraft } from "@/features/survei/offline/draft"
 import { EMPTY_UMKM } from "@/features/umkm/umkm.schema"
 import type { Survei } from "@/features/survei/survei.service"
@@ -30,15 +30,18 @@ async function siapkan(): Promise<Keadaan> {
     return { tahap: "isi", id, survei: r.data }
   }
   const masuk = `/login?ke=${encodeURIComponent(`/survei/isi?id=${id}`)}`
+  // Sesi berakhir atau sudah keluar: isian yang tersimpan di HP tidak dibuka sampai petugasnya masuk lagi.
+  if (r.gagal === "login") {
+    hapusBekal()
+    return { tahap: "gagal", judul: "Masuk dulu", pesan: "Isian yang tersimpan di HP ini terkunci sampai Anda masuk lagi dengan akun yang sama.", href: masuk, tombol: "Masuk" }
+  }
   if (r.gagal === "ditolak") return { tahap: "gagal", judul: "Data ini terkunci", pesan: "Sudah dikirim untuk verifikasi, atau bukan tugas Anda.", href: `/admin/umkm/${id}`, tombol: "Lihat data" }
   const draft = bekal && readDraft(bekal.user.id, id)
   if (!bekal) {
-    return r.gagal === "login" ? { tahap: "gagal", judul: "Masuk dulu", pesan: "Pendataan hanya untuk petugas.", href: masuk, tombol: "Masuk" }
-      : { tahap: "gagal", judul: "Perlu internet", pesan: "Masuk sekali saat ada internet. Setelah itu pendataan bisa dilakukan tanpa sinyal.", href: DAFTAR, tombol: "Coba lagi" }
+    return { tahap: "gagal", judul: "Perlu internet", pesan: "Masuk sekali saat ada internet. Setelah itu pendataan bisa dilakukan tanpa sinyal.", href: DAFTAR, tombol: "Coba lagi" }
   }
   if (!draft && !baru) {
-    return r.gagal === "login" ? { tahap: "gagal", judul: "Sesi berakhir", pesan: "Masuk lagi untuk membuka data ini.", href: masuk, tombol: "Masuk" }
-      : { tahap: "gagal", judul: "Belum ada di HP ini", pesan: "Data ini hanya tersimpan di server. Buka lagi saat ada internet.", href: DAFTAR, tombol: "Kembali ke daftar" }
+    return { tahap: "gagal", judul: "Belum ada di HP ini", pesan: "Data ini hanya tersimpan di server. Buka lagi saat ada internet.", href: DAFTAR, tombol: "Kembali ke daftar" }
   }
   return {
     tahap: "isi", id,

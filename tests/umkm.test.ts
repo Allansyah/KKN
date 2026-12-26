@@ -12,12 +12,13 @@ import { DEFAULT_FAQ, faqSettingsSchema, getFaqSettings } from "../src/features/
 import { readLocalImage, saveImage } from "../src/lib/storage"
 import { emptyProduct, EMPTY_UMKM, submitIssues, umkmSchema, urlValid, type UmkmForm } from "../src/features/umkm/umkm.schema"
 import { ISIAN_SISTEM } from "../src/features/survei/form-fields"
+import { pilihanTerpakai } from "../src/features/survei/pilihan"
 import { langkahUntuk, susunLangkah } from "../src/features/survei/form-steps"
 import { categoryProductPhotos, getPublic, listPins, listPublic, listPublicProducts } from "../src/features/publik/publik.service"
 import { hideUmkm, publishUmkm, reviewUmkm, submitUmkm } from "../src/features/verifikasi/verifikasi.service"
 import { getStats } from "../src/features/laporan/laporan.service"
 import { langkahForm, loadBekal, pertanyaanAktif, seedFormulir } from "../src/features/survei/survei.service"
-import { adminWhere, saveUmkm } from "../src/features/umkm/umkm.service"
+import { adminWhere, saveUmkm, toForm, umkmInclude } from "../src/features/umkm/umkm.service"
 
 let kkn: Actor, kkn2: Actor, bos: Actor, categoryId: string
 const key = () => crypto.randomUUID()
@@ -354,6 +355,30 @@ test("produk yang terlupa bisa ditambah ke data terkirim, dan menunggu persetuju
   assert.ok(!(await tampil()).includes("PRODUK-TERTAHAN"))
   await prisma.product.updateMany({ where: { name: "PRODUK-TERTAHAN" }, data: { needsReview: false } })
   assert.ok((await tampil()).includes("PRODUK-TERTAHAN"))
+})
+
+test("produk baru lewat formulir lengkap di UMKM tayang juga menunggu persetujuan", async () => {
+  const u = await sampaiTerbit(isi())
+  const ed = await prisma.user.create({ data: { name: "ed", email: "ed", passwordHash: "x", role: { create: { name: "EDITOR", description: "e", permissions: ["umkm.create", "umkm.editAll"] } } } })
+  const editor: Actor = { id: ed.id, role: "EDITOR", permissions: ["umkm.create", "umkm.editAll"] }
+  const lama = toForm(await prisma.umkm.findUniqueOrThrow({ where: { id: u.id }, include: umkmInclude }))
+  const tambah = (nama: string) => [...lama.products, { ...emptyProduct(), name: nama, price: 1000 }]
+  await saveUmkm(editor, u.id, { ...lama, products: tambah("PRODUK-EDITOR") }, null, key())
+  const status = async (name: string) => (await prisma.product.findFirstOrThrow({ where: { name } })).needsReview
+  assert.equal(await status("PRODUK-EDITOR"), true)
+  assert.equal(await status("Nasi"), false) // produk lama tidak ikut tertahan
+  assert.ok(!JSON.stringify(await getPublic(u.slug)).includes("PRODUK-EDITOR"))
+  // Yang berhak menayangkan langsung tampil.
+  const lagi = toForm(await prisma.umkm.findUniqueOrThrow({ where: { id: u.id }, include: umkmInclude }))
+  await saveUmkm(bos, u.id, { ...lagi, products: [...lagi.products, { ...emptyProduct(), name: "PRODUK-BOS", price: 1000 }] }, null, key())
+  assert.equal(await status("PRODUK-BOS"), false)
+})
+
+test("pilihan jawaban yang sudah dipakai tidak boleh dihapus atau diganti namanya", () => {
+  const jawaban = ["B", ["A", "C"], "A"]
+  assert.deepEqual(pilihanTerpakai(["A", "B", "C", "D"], ["A", "B", "C", "D", "E"], jawaban), []) // menambah boleh
+  assert.deepEqual(pilihanTerpakai(["A", "B", "C", "D"], ["A", "B", "C"], jawaban), []) // D belum pernah dipilih
+  assert.deepEqual(pilihanTerpakai(["A", "B", "C", "D"], ["A", "Bee", "D"], jawaban), ["B", "C"]) // ganti nama / hapus yang terpakai
 })
 
 test("angka tampil di website di dashboard sama dengan halaman publik", async () => {

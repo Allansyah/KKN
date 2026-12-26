@@ -7,6 +7,10 @@ export type Bekal = SurveiBekal & { at: number }
 export function readBekal(): Bekal | null {
   try { return JSON.parse(localStorage.getItem(KUNCI) ?? "null") } catch { return null }
 }
+/** Mengunci mode survei di perangkat ini: tanpa bekal, isian tersimpan tidak bisa dibuka sampai petugas masuk lagi. */
+export function hapusBekal() {
+  try { localStorage.removeItem(KUNCI) } catch { /* penyimpanan diblokir */ }
+}
 export function writeBekal(b: SurveiBekal): Bekal {
   const isi = { ...b, at: Date.now() }
   try { localStorage.setItem(KUNCI, JSON.stringify(isi)) } catch { /* penyimpanan diblokir: hanya bisa dipakai online */ }

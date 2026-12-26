@@ -4,7 +4,7 @@ import { useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
-import { logout } from "@/features/auth/auth.actions"
+import { LogoutForm } from "@/features/auth/components/logout-form"
 
 export function MobileNav({ menu, name }: { menu: readonly (readonly [string, string])[]; name: string | null }) {
   const path = usePathname()
@@ -29,7 +29,7 @@ export function MobileNav({ menu, name }: { menu: readonly (readonly [string, st
           </Link>
         )
       })}
-      {name && <><Link href="/admin" onClick={() => setOpen(false)}>Dashboard</Link><form action={logout}><button>Keluar</button></form></>}
+      {name && <><Link href="/admin" onClick={() => setOpen(false)}>Dashboard</Link><LogoutForm><button>Keluar</button></LogoutForm></>}
     </nav>
   </div>
 }

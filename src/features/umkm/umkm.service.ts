@@ -5,7 +5,7 @@ import { audit } from "@/lib/audit"
 import { ConflictError, UserError } from "@/lib/errors"
 import { normalizePhone, slugify } from "@/lib/format"
 import { CONSENT_TEXT, CONSENT_VERSION, PLATFORM_LABEL, keys } from "@/lib/labels"
-import { can, canEditUmkm, type Actor } from "@/lib/permissions"
+import { can, canEditUmkm, needsProductReview, type Actor } from "@/lib/permissions"
 import { deleteImage, imageUrl } from "@/lib/storage"
 import { completeness, EMPTY_UMKM, fotoJawaban, terjawab, type AnswerValue, type ProductForm, type UmkmForm } from "@/features/umkm/umkm.schema"
 
@@ -74,7 +74,8 @@ function scalars(d: UmkmForm) {
 }
 
 /** Simpan satu produk beserta fotonya di dalam transaksi. */
-export async function writeProduct(tx: Prisma.TransactionClient, umkmId: string, p: ProductForm, sortOrder?: number) {
+/** `tinjau`: produk yang baru dibuat menunggu persetujuan dulu sebelum tampil (lihat needsProductReview). */
+export async function writeProduct(tx: Prisma.TransactionClient, umkmId: string, p: ProductForm, sortOrder?: number, tinjau = false) {
   const data = {
     name: p.name, kind: p.kind, category: kosong(p.category), description: kosong(p.description),
     price: p.price, priceUnit: kosong(p.priceUnit), showPrice: p.showPrice,
@@ -86,7 +87,7 @@ export async function writeProduct(tx: Prisma.TransactionClient, umkmId: string,
   const ada = await tx.product.findUnique({ where: { id: p.id }, select: { umkmId: true } })
   if (ada && ada.umkmId !== umkmId) throw new UserError("Produk tidak cocok dengan UMKM ini.")
   if (ada) await tx.product.update({ where: { id: p.id }, data })
-  else await tx.product.create({ data: { ...data, id: p.id, umkmId } })
+  else await tx.product.create({ data: { ...data, id: p.id, umkmId, needsReview: tinjau } })
   await tx.productImage.deleteMany({ where: { productId: p.id } })
   await tx.productImage.createMany({
     data: p.images.map((i, n) => ({
@@ -156,7 +157,9 @@ export async function saveUmkm(
         umkmId: id, storageKey: i.key, imageUrl: imageUrl(i.key), imageType: i.imageType, altText: kosong(i.altText), sortOrder: n,
       })),
     })
-    for (const [n, p] of d.products.entries()) await writeProduct(tx, id, p, n)
+    // Sama seperti tambah produk dari halaman Produk: produk baru di UMKM yang sudah tayang menunggu persetujuan.
+    const tinjau = lama ? needsProductReview(user, lama) : false
+    for (const [n, p] of d.products.entries()) await writeProduct(tx, id, p, n, tinjau)
     await tx.product.updateMany({
       where: { umkmId: id, deletedAt: null, id: { notIn: d.products.map((p) => p.id) } }, data: { deletedAt: new Date() },
     })

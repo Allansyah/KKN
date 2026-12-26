@@ -466,20 +466,8 @@ export function SettingsForm({
               checked={d.autoLockSession}
               onChange={(autoLockSession) => setD({ ...d, autoLockSession })}
             />
-            <ToggleRow
-              id="s-disableSignup"
-              title="Nonaktifkan pendaftaran akun publik"
-              description="Akun petugas KKN dan kelurahan hanya dapat dibuat oleh Super Admin."
-              checked={d.disablePublicSignup}
-              onChange={(disablePublicSignup) => setD({ ...d, disablePublicSignup })}
-            />
-            <ToggleRow
-              id="s-requireVerify"
-              title="Wajibkan verifikasi kelurahan sebelum tayang"
-              description="Data survei baru berstatus Menunggu hingga disetujui verifikator."
-              checked={d.requireVerification}
-              onChange={(requireVerification) => setD({ ...d, requireVerification })}
-            />
+            {/* Pendaftaran publik dan verifikasi sebelum tayang tidak diberi tombol: sistem memang tidak punya pendaftaran publik,
+                dan data selalu lewat verifikasi sebelum tayang. Nilainya tetap ada di skema agar data lama terbaca. */}
           </div>
         </section>
 
@@ -498,13 +486,8 @@ export function SettingsForm({
               checked={d.showPublicMap}
               onChange={(showPublicMap) => setD({ ...d, showPublicMap })}
             />
-            <ToggleRow
-              id="s-offlineDraft"
-              title="Mode simpan offline untuk petugas KKN"
-              description="Mengizinkan penyimpanan draf survei di perangkat saat sinyal lemah."
-              checked={d.offlineDraftMode}
-              onChange={(offlineDraftMode) => setD({ ...d, offlineDraftMode })}
-            />
+            {/* Mode offline selalu aktif (survei lapangan bergantung padanya). Privasi di HP bersama dijaga saat keluar:
+                isian terkunci per akun, dan data dibersihkan bila tidak ada yang tertunda (features/survei/offline/keluar.ts). */}
           </div>
         </section>
 
