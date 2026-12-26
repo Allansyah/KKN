@@ -444,6 +444,11 @@
   color: #92400e;
 }
 
+.usr-status-pill.is-pending {
+  background: #e0ecf8;
+  color: #1d4f86;
+}
+
 .usr-status-pill.is-inactive {
   background: #fee2e2;
   color: #991b1b;

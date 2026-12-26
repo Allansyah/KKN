@@ -26,6 +26,7 @@ npm run dev               # http://localhost:3000
 | `npm run test:e2e` | Uji browser Playwright terhadap server yang sedang jalan. Langkah persiapan di `tests/e2e/README.md` |
 | `npm run typecheck`, `npm run lint` | Pemeriksaan kode |
 | `npm run db:migrate` | Membuat migrasi setelah mengubah `prisma/schema.prisma` |
+| `npm run akun:impor -- data-akun/tim.csv` | Membuat akun tim dari CSV (login NIM, sandi sementara wajib diganti). Lihat `prisma/impor-akun.ts` |
 | `npm run backup` | Backup database dan foto ke `backups/` |
 
 ## Deployment
@@ -34,6 +35,8 @@ npm run dev               # http://localhost:3000
 2. Isi `CLOUDINARY_*` bila memakai Vercel atau hosting serverless. Di sana folder `uploads/` tidak permanen dan foto akan hilang.
 3. `npm ci && npm run db:deploy && npm run db:seed && npm run build && npm start`
 4. Wajib HTTPS. GPS di ponsel tidak berfungsi tanpa HTTPS.
+
+Bila pindah domain, isi `DOMAIN_LAMA` dengan domain lama dan arahkan DNS-nya ke server yang sama, supaya QR Code yang sudah tercetak tetap terbuka.
 
 Setiap push ke `main` dan pull request diuji otomatis oleh GitHub Actions (`.github/workflows/check.yml`). Untuk pemantau uptime (misalnya UptimeRobot) pakai `GET /api/sehat`.
 

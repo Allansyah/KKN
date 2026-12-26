@@ -23,3 +23,6 @@ test-results/
 playwright-report/
 contoh-leaflet.html
 medokan-semampir.geojson
+
+# Daftar akun tim dan sandi sementara (data pribadi): jangan pernah di-commit
+data-akun/

@@ -4,6 +4,7 @@ import { Clock3, MapPin, MessageCircle, Navigation, Package, Store } from "lucid
 import type { PublicCard, PublicProduct } from "@/features/publik/publik.service"
 import { rupiah, waLink } from "@/lib/format"
 import { openingStatus, type Schedule } from "@/features/publik/opening-status"
+import { ProductPreview } from "@/features/publik/components/product-preview"
 
 function Hours({ shop, now }: { shop: Schedule; now: Date }) {
   const { openTime, closeTime } = shop
@@ -45,7 +46,9 @@ export function BusinessCard({ shop, now }: { shop: PublicCard; now: Date }) {
 export function LocalProduct({ product: p, now }: { product: PublicProduct; now: Date }) {
   const shop = p.umkm
   return <article data-reveal="" className="home-card home-product">
-    <Photo product src={p.images[0]?.url} alt={p.images[0]?.alt ?? p.name} />
+    <ProductPreview product={p} shop={shop}>
+      <button type="button" className="pv-trigger" aria-label={`Lihat detail ${p.name}`}><Photo product src={p.images[0]?.url} alt={p.images[0]?.alt ?? p.name} /></button>
+    </ProductPreview>
     <h3>{p.name}</h3>
     {p.price !== null && <p className="home-price">{rupiah(p.price)} {p.priceUnit && <small>/ {p.priceUnit}</small>}</p>}
     <Link className="home-seller" href={`/umkm/${shop.slug}`}><Avatar src={shop.image} /><span>{shop.businessName}</span></Link>

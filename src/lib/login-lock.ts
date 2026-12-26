@@ -3,6 +3,19 @@ import { SUPER_ADMIN } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
 
 export const loginEmailSchema = z.string().trim().toLowerCase().max(200)
+
+/** Email atau nomor induk (NIM/NIP). Tanpa "@" dianggap nomor induk. */
+export const findLoginUser = (id: string) =>
+  prisma.user.findUnique({ where: id.includes("@") ? { email: id } : { username: id } })
+
+/**
+ * Kunci login selalu dihitung per akun (email), apa pun yang diketik: email maupun NIM.
+ * Tanpa ini, berganti-ganti email dan NIM melipatgandakan jatah tebakan.
+ */
+export async function loginKey(id: string): Promise<string> {
+  if (id.includes("@")) return id
+  return (await prisma.user.findUnique({ where: { username: id }, select: { email: true } }))?.email ?? id
+}
 export const MAX_LOGIN_FAILURES = 5
 export const LOGIN_LOCK_MINUTES = 15
 

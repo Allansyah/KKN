@@ -2,6 +2,7 @@ import { BadgeCheck, BriefcaseBusiness, ChartNoAxesColumnIncreasing, CupSoda, Fl
 import type { Prisma } from "@prisma/client"
 import { ActionButton } from "@/components/admin/action-button"
 import { CategoryDialog, RwDialog, ScaleDialog } from "@/features/master/components/master-dialogs"
+import { sampulKategori } from "@/features/master/sampul"
 import { deleteCategory, deleteScale } from "@/features/master/master.actions"
 import { rwOptions } from "@/features/master/wilayah"
 import { QuestionDialog, SystemFieldDialog } from "@/features/survei/components/question-dialog"
@@ -70,7 +71,7 @@ export default async function Page() {
       id: c.id, code: numericCode("KAT", c.referenceNo), name: c.name, description: c.description ?? "",
       count: categoryCounts.get(c.id) ?? 0, active: c.isActive,
       icon: <span className="inline-flex items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} aria-hidden="true" /><Icon size={16}/></span>,
-      actions: <><CategoryDialog usedColors={usedColors} value={{ id: c.id, name: c.name, color: c.color, description: c.description ?? "", isActive: c.isActive }}>{edit(c.name)}</CategoryDialog>
+      actions: <><CategoryDialog usedColors={usedColors} value={{ id: c.id, name: c.name, color: c.color, description: c.description ?? "", isActive: c.isActive, coverKey: c.coverKey ?? "" }} coverUrl={sampulKategori(c)}>{edit(c.name)}</CategoryDialog>
         {!c._count.umkm && <ActionButton size="icon-sm" variant="ghost" className="master-delete" aria-label={`Hapus ${c.name}`} title={`Hapus ${c.name}`} action={deleteCategory.bind(null, c.id)} confirm={{ title: "Hapus kategori", text: `Hapus kategori ${c.name} dari daftar referensi?` }} success="Kategori dihapus."><Trash2/></ActionButton>}</>,
     }
   })

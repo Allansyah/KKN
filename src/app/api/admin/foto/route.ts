@@ -13,7 +13,8 @@ export async function POST(req: Request) {
     !can(user, "umkm.editAll") &&
     !can(user, "umkm.verify") &&
     !can(user, "umkm.publish") &&
-    !can(user, "settings.manage")
+    !can(user, "settings.manage") &&
+    !can(user, "category.manage")
   ) return gagal("Tidak punya hak akses.", 403)
   if (!allow(`foto:${user.id}`, 60, 5 * 60_000)) return gagal("Terlalu banyak unggahan. Tunggu beberapa menit.", 429)
   if (Number(req.headers.get("content-length") ?? 0) > MAX_UPLOAD + 10_000) return gagal("Ukuran foto maksimal 8 MB.", 413)

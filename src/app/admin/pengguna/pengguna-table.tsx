@@ -11,6 +11,8 @@ export type UserRow = {
   id: string
   name: string
   email: string
+  username: string | null
+  mustChangePassword: boolean
   initials: string
   roleId: string
   roleName: string
@@ -59,6 +61,7 @@ function avatarTone(u: UserRow) {
 function statusMeta(u: UserRow) {
   if (u.isLocked) return { cls: "is-locked", text: "Terkunci" }
   if (!u.isActive) return { cls: "is-inactive", text: "Nonaktif" }
+  if (u.mustChangePassword) return { cls: "is-pending", text: "Belum ganti sandi" }
   return { cls: "is-active", text: "Aktif" }
 }
 
@@ -82,6 +85,7 @@ export function PenggunaTable({
       return (
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
+        (u.username ?? "").includes(q) ||
         u.roleLabel.toLowerCase().includes(q) ||
         u.areaLabel.toLowerCase().includes(q)
       )
@@ -136,8 +140,8 @@ export function PenggunaTable({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau email..."
-            aria-label="Cari nama atau email"
+            placeholder="Cari nama, NIM, atau email..."
+            aria-label="Cari nama, NIM, atau email"
           />
         </label>
       </div>
@@ -169,6 +173,7 @@ export function PenggunaTable({
                     id: u.id,
                     name: u.name,
                     email: u.email,
+                    username: u.username ?? "",
                     roleId: u.roleId,
                     isActive: u.isActive,
                     password: "",
@@ -182,7 +187,7 @@ export function PenggunaTable({
                           </span>
                           <div className="usr-id-text">
                             <span className="usr-name">{u.name}</span>
-                            <span className="usr-email">{u.email}</span>
+                            <span className="usr-email">{u.username ? `NIM ${u.username}` : u.email}</span>
                           </div>
                         </div>
                       </td>
@@ -222,6 +227,7 @@ export function PenggunaTable({
                 id: u.id,
                 name: u.name,
                 email: u.email,
+                username: u.username ?? "",
                 roleId: u.roleId,
                 isActive: u.isActive,
                 password: "",
@@ -235,7 +241,7 @@ export function PenggunaTable({
                       </span>
                       <div className="usr-id-text">
                         <span className="usr-name">{u.name}</span>
-                        <span className="usr-email">{u.email}</span>
+                        <span className="usr-email">{u.username ? `NIM ${u.username}` : u.email}</span>
                       </div>
                     </div>
                     <span className={`usr-status-pill ${st.cls}`}>{st.text}</span>

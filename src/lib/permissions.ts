@@ -35,6 +35,13 @@ export const SUPER_ONLY: Permission[] = ["user.manage", "settings.manage"]
 export const SUPER_ADMIN = "SUPER_ADMIN"
 export const ADMIN_KKN = "ADMIN_KKN"
 export const DEFAULT_ADMIN_KKN: Permission[] = ["umkm.create"]
+/**
+ * Pengamat (misalnya dosen pembimbing): melihat semua data UMKM, ringkasan, dan laporan, tetapi tidak bisa mengubah,
+ * memverifikasi, menghapus, atau mengunduh kolom pribadi. Tanpa umkm.viewAll ringkasan dan laporannya kosong,
+ * karena keduanya hanya menghitung data yang boleh dilihat akun itu.
+ */
+export const PENGAMAT = "PENGAMAT"
+export const DEFAULT_PENGAMAT: Permission[] = ["umkm.viewAll", "report.view"]
 
 export type Actor = { id: string; role: string; permissions: string[] }
 

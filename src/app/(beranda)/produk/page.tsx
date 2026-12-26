@@ -11,6 +11,7 @@ import { rupiah, waLink } from "@/lib/format"
 import { KIND_LABEL } from "@/lib/labels"
 import { flat, pageNo, type Filter, type SearchParams } from "@/lib/search-params"
 import { ProductFilters } from "./product-filters"
+import { ProductPreview } from "@/features/publik/components/product-preview"
 import "./products.css"
 
 export const dynamic = "force-dynamic"
@@ -70,11 +71,13 @@ function CatalogProductCard({ product: p, now }: { product: PublicProduct; now: 
   return (
     <article data-reveal="" className="products-card">
       <div className="products-card-main">
-        <div className="products-card-photo">
-          {p.images[0]
-            ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(min-width: 980px) 240px, 45vw" />
-            : <Package size={34} aria-label="Produk tanpa foto" />}
-        </div>
+        <ProductPreview product={p} shop={shop}>
+          <button type="button" className="products-card-photo pv-trigger" aria-label={`Lihat detail ${p.name}`}>
+            {p.images[0]
+              ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(min-width: 980px) 240px, 45vw" />
+              : <Package size={34} aria-hidden="true" />}
+          </button>
+        </ProductPreview>
 
         <div className="products-card-tags">
           <span className="products-card-cat">{catLabel}</span>

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { LoginForm } from "@/features/auth/components/login-form"
 import { Brand, Partners } from "@/components/layout/logos"
 import { LeafletMap } from "@/features/peta/components/map"
-import { getCurrentUser } from "@/lib/auth"
+import { getCurrentUser, getPendingUser } from "@/lib/auth"
 import { tujuanMasuk } from "@/lib/format"
 import { listPins } from "@/features/publik/publik.service"
 
@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Masuk", robots: { index: false } }
 export default async function Page({ searchParams }: { searchParams: Promise<{ sandi?: string; ke?: string }> }) {
   const { sandi, ke } = await searchParams
   if (await getCurrentUser()) redirect(tujuanMasuk(ke))
+  if (await getPendingUser()) redirect("/ganti-sandi")
   return (
     <main className="grid flex-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div className="field hidden flex-col lg:flex">

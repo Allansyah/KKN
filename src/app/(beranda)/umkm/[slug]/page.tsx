@@ -7,6 +7,7 @@ import {
   ArrowLeft, ArrowRight, Banknote, Clock3, ExternalLink, Map, MapPin, Navigation, Package, Phone, Store, User,
 } from "lucide-react"
 import QRCode from "qrcode"
+import { ProductPreview } from "@/features/publik/components/product-preview"
 import { LeafletMap } from "@/features/peta/components/map"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
 import { openingStatus } from "@/features/publik/opening-status"
@@ -294,11 +295,13 @@ export default async function Page({ params }: Props) {
               <div className="profile-products-grid">
                 {u.products.map((p) => (
                   <article key={p.id} data-reveal="" className="profile-product-card">
-                    <div className="profile-product-photo">
-                      {p.images[0]
-                        ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(max-width: 767px) 48vw, 260px" />
-                        : <Package size={32} aria-label="Produk tanpa foto" />}
-                    </div>
+                    <ProductPreview product={p} shop={{ businessName: u.businessName, slug: u.slug, whatsapp: u.whatsapp }} tokoSendiri>
+                      <button type="button" className="profile-product-photo pv-trigger" aria-label={`Lihat detail ${p.name}`}>
+                        {p.images[0]
+                          ? <Image src={p.images[0].url} alt={p.images[0].alt} fill sizes="(max-width: 767px) 48vw, 260px" />
+                          : <Package size={32} aria-hidden="true" />}
+                      </button>
+                    </ProductPreview>
 
                     <div className="profile-product-body">
                       <div className="profile-product-copy">

@@ -1,7 +1,12 @@
 "use client"
 
-import { useState } from "react"
-import { Check, MapPin } from "lucide-react"
+import { useRef, useState } from "react"
+import Image from "next/image"
+import { Check, ImagePlus, Loader2, MapPin, Trash2 } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { compress } from "@/features/survei/components/image-upload"
+import { uploadBlob } from "@/features/survei/offline/draft"
 import { Modal, Simpan, useSave } from "@/components/admin/modal"
 import { CheckRow, FieldShell } from "@/components/form/fields"
 import { Input } from "@/components/ui/input"
@@ -32,26 +37,31 @@ type Kategori = Parameters<typeof saveCategory>[0]
 
 export function CategoryDialog({
   value,
+  coverUrl = null,
   usedColors = [],
   children,
 }: {
   value?: Kategori
+  /** Sampul yang sedang tampil di beranda (unggahan atau gambar bawaan). */
+  coverUrl?: string | null
   usedColors?: string[]
   children: React.ReactNode
 }) {
   return (
     <Modal title={value ? "Edit kategori" : "Tambah kategori"} trigger={children}>
-      {(t) => <CategoryForm awal={value} usedColors={usedColors} tutup={t} />}
+      {(t) => <CategoryForm awal={value} coverUrl={coverUrl} usedColors={usedColors} tutup={t} />}
     </Modal>
   )
 }
 
 function CategoryForm({
   awal,
+  coverUrl,
   usedColors,
   tutup,
 }: {
   awal?: Kategori
+  coverUrl: string | null
   usedColors: string[]
   tutup: () => void
 }) {
@@ -63,9 +73,12 @@ function CategoryForm({
         description: "",
         color: pickDefaultColor(usedColors),
         isActive: true,
+        coverKey: "",
       },
   )
   const { sibuk, jalan } = useSave(tutup)
+  const [unggah, setUnggah] = useState(false)
+  const [sampulBaru, setSampulBaru] = useState<string | null>(null)
 
   const currentUpper = d.color.toUpperCase()
   const inPalette = CATEGORY_PALETTE.some((p) => p.hex.toUpperCase() === currentUpper)
@@ -80,7 +93,7 @@ function CategoryForm({
   )
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jalan(() => saveCategory(d)) }}>
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (!unggah) jalan(() => saveCategory(d)) }}>
       <FieldShell id="k-nama" label="Nama">
         <Input
           id="k-nama"
@@ -171,6 +184,25 @@ function CategoryForm({
         </div>
       </div>
 
+      <SampulKategori
+        url={d.coverKey === (awal?.coverKey ?? "") ? coverUrl : sampulBaru}
+        bawaan={!d.coverKey && !!coverUrl && d.coverKey === (awal?.coverKey ?? "")}
+        warna={d.color}
+        sibuk={unggah}
+        pilih={async (file) => {
+          if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { toast.error("Foto harus JPG, PNG, atau WebP."); return }
+          setUnggah(true)
+          try {
+            const r = await uploadBlob(await compress(file))
+            setSampulBaru(r.url)
+            setD((x) => ({ ...x, coverKey: r.key }))
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "Foto gagal diunggah.")
+          } finally { setUnggah(false) }
+        }}
+        hapus={() => { setSampulBaru(null); setD((x) => ({ ...x, coverKey: "" })) }}
+      />
+
       <CheckRow
         label="Aktif (bisa dipilih di formulir)"
         checked={d.isActive}
@@ -178,6 +210,37 @@ function CategoryForm({
       />
       <Simpan sibuk={sibuk} />
     </form>
+  )
+}
+
+/** Foto sampul kartu kategori di beranda. Tanpa sampul, kartu memakai warna kategori. */
+function SampulKategori({ url, bawaan, warna, sibuk, pilih, hapus }: {
+  url: string | null; bawaan: boolean; warna: string; sibuk: boolean
+  pilih: (file: File) => void; hapus: () => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span className="text-sm font-semibold text-foreground">Foto sampul di beranda</span>
+      <div className="flex items-center gap-3.5">
+        <div className="relative grid aspect-4/3 w-32 shrink-0 place-items-center overflow-hidden rounded-lg text-white" style={{ backgroundColor: warna }}>
+          {url ? <Image src={url} alt="" fill sizes="128px" className="object-cover" /> : <ImagePlus className="size-6 opacity-80" aria-hidden="true" />}
+          {sibuk && <span className="absolute inset-0 grid place-items-center bg-black/45"><Loader2 className="size-5 animate-spin" aria-label="Mengunggah" /></span>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-xs text-muted-foreground">
+            {bawaan ? "Memakai gambar bawaan. " : url ? "" : "Belum ada sampul, kartu memakai warna kategori. "}
+            Foto mendatar (4:3), JPG/PNG/WebP. Diperkecil otomatis.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={sibuk} onClick={() => input.current?.click()}><ImagePlus />{url && !bawaan ? "Ganti foto" : "Unggah foto"}</Button>
+            {url && !bawaan && <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={sibuk} onClick={hapus}><Trash2 />Hapus</Button>}
+          </div>
+        </div>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) pilih(f) }} />
+      </div>
+    </div>
   )
 }
 

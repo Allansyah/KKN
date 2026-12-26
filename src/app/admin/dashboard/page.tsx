@@ -1,6 +1,6 @@
 import Link from "next/link"
 import Image from "next/image"
-import { Archive, ArrowRight, BadgeCheck, ClipboardClock, LockKeyhole, Monitor, Plus, ShieldCheck, Smartphone, Store } from "lucide-react"
+import { Archive, ArrowRight, BadgeCheck, ClipboardClock, Eye, LockKeyhole, Monitor, Plus, ShieldCheck, Smartphone, Store } from "lucide-react"
 import { ActionButton } from "@/components/admin/action-button"
 import { LocalDrafts } from "@/features/survei/components/local-drafts"
 import { unlockStaff } from "@/features/pengguna/pengguna.actions"
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         <Link className="dash-btn dash-navy" href="/survei" prefetch={false}><Smartphone size={15}/>Mode Survei</Link>
         <Link className="dash-btn" href="/admin/umkm/baru" prefetch={false}><Monitor size={15}/>Input di Komputer</Link>
       </>}
-      {seesUmkm(user) && <Link className="dash-btn" href="/admin/umkm">Kelola Data UMKM <Store size={15}/></Link>}
+      {seesUmkm(user) && <Link className="dash-btn" href="/admin/umkm">{can(user, "umkm.create") || can(user, "umkm.editAll") ? "Kelola" : "Lihat"} Data UMKM <Store size={15}/></Link>}
       {verify && <Link className="dash-btn dash-blue" href={queue}>Periksa Antrean ({s.queueTotal}) <Plus size={15}/></Link>}
     </div></div>
     <LocalDrafts userId={user.id}/>
@@ -85,7 +85,11 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         <h2>{staff ? `${locked.length} Akun Petugas Terkunci` : "Akses Petugas Aman"}</h2>
         <p>{staff ? `Akses masuk ${staff.name} terkunci sementara setelah beberapa percobaan masuk gagal.` : "Tidak ada akun petugas aktif yang terkunci karena percobaan masuk gagal."}</p>
         {staff ? <ActionButton action={unlockStaff.bind(null, staff.id)} success="Kunci akses petugas berhasil dibuka." confirm={{ title: "Buka kunci akses", text: `Izinkan ${staff.name} mencoba masuk kembali?` }}>Buka Kunci Akses</ActionButton> : <Link className="dash-btn" href="/admin/pengguna">Kelola Pengguna</Link>}
-      </section> : <section className="dash-panel dash-security"><span className="dash-security-icon"><Smartphone size={20}/></span><h2>Pendataan Saya</h2>
+      </section> : !can(user, "umkm.create") ? <section className="dash-panel dash-security"><span className="dash-security-icon"><Eye size={20}/></span><h2>Akses Lihat Saja</h2>
+        <p>Akun ini untuk memantau perkembangan pendataan. Data tidak dapat diubah dari akun ini.</p>
+        {can(user, "report.view") && <Link className="dash-btn" href="/admin/laporan">Buka Laporan</Link>}
+        {can(user, "umkm.viewAll") && <Link className="dash-mini" href="/admin/umkm">Lihat Data UMKM</Link>}</section>
+      : <section className="dash-panel dash-security"><span className="dash-security-icon"><Smartphone size={20}/></span><h2>Pendataan Saya</h2>
         <p>Gunakan Mode Survei untuk mendata di lapangan (mendukung simpan draf offline).</p>
         {can(user, "umkm.create") && <Link className="dash-btn" href="/survei" prefetch={false}><Smartphone size={15}/>Buka Mode Survei</Link>}
         <Link className="dash-mini" href={`/admin/umkm?enumerator=${user.id}`}>Lihat Data Saya</Link></section>}

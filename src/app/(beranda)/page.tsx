@@ -7,15 +7,11 @@ import { listFeatured, listPins, listPublic, listPublicProducts, publicStats } f
 import { BusinessCard, LocalProduct } from "@/features/publik/components/directory/cards"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
 import { imageUrl } from "@/lib/storage"
+import { sampulKategori } from "@/features/master/sampul"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: { absolute: "UMKM Medokan Semampir | Direktori & Pemetaan Usaha Lokal" } }
 
-const covers = [
-  { slug: "kuliner-dan-makanan", name: "Kuliner & Makanan", image: "kuliner" },
-  { slug: "minuman", name: "Minuman Segar", image: "minuman" },
-  { slug: "jasa", name: "Jasa & Layanan", image: "jasa" },
-]
 
 function AllLink({ href, children }: { href: string; children: React.ReactNode }) {
   return <Link className="home-pill" href={href}>{children}<ArrowRight size={16} /></Link>
@@ -27,12 +23,11 @@ export default async function Home() {
     listPins(),
   ])
   const shops = [...new Map([...featured, ...recent.items].map(shop => [shop.id, shop])).values()].slice(0, 4)
-  const categories = covers.flatMap(cover => {
-    const category = stats.categories.find(k => k.slug === cover.slug)
-    return category ? [{ ...category, label: cover.name, image: cover.image }] : []
-  })
-  const remaining = stats.categories.filter(k => k._count.umkm > 0 && k.slug !== "perdagangan" && !categories.some(c => c.id === k.id))
-  const tiles = [...categories, ...remaining.map(k => ({ ...k, label: k.name, image: null }))].slice(0, covers.length)
+  // Tiga kategori yang punya UMKM tayang: yang bersampul dulu (diatur di Data master), lalu yang paling banyak usahanya.
+  const tiles = stats.categories.filter(k => k._count.umkm > 0)
+    .map(k => ({ ...k, label: k.name, image: sampulKategori(k) }))
+    .sort((a, b) => Number(!!b.image) - Number(!!a.image) || b._count.umkm - a._count.umkm || a.label.localeCompare(b.label, "id"))
+    .slice(0, 3)
   const { s, mapEnabled, signedIn } = context
   const now = new Date()
   const heading = s.heroTitle.split(/(favorit Anda)/i)
@@ -48,7 +43,7 @@ export default async function Home() {
       {tiles.length > 0 && <section id="kategori" className="home-section home-categories"><div className="home-wrap">
         <div data-reveal="" className="home-centered"><h2>Jelajahi berdasarkan kategori</h2><p>Pilih bidang usaha warga untuk menemukan layanan dan produk terdekat.</p></div>
         <div className="home-grid three">{tiles.map(k => <Link data-reveal="" className="home-tile" key={k.id} href={`/umkm?category=${k.slug}`} style={{ backgroundColor: k.color }}>
-          {k.image && <Image fill src={`/beranda/${k.image}.webp`} alt="" sizes="(min-width: 900px) 350px, 46vw" />}
+          {k.image && <Image fill src={k.image} alt="" sizes="(min-width: 900px) 350px, 46vw" />}
           <span><strong>{k.label}</strong><small>{k._count.umkm} usaha<span className="home-wide-only"> terdaftar</span></small></span>
         </Link>)}</div>
       </div></section>}

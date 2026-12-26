@@ -231,7 +231,7 @@ export async function publicStats() {
     prisma.umkm.findMany({ where: { ...PUBLIC_WHERE, rw: { not: null } }, distinct: ["rw"], select: { rw: true } }),
     prisma.category.findMany({
       where: { isActive: true }, orderBy: { name: "asc" },
-      select: { id: true, name: true, slug: true, color: true, _count: { select: { umkm: { where: PUBLIC_WHERE } } } },
+      select: { id: true, name: true, slug: true, color: true, coverKey: true, _count: { select: { umkm: { where: PUBLIC_WHERE } } } },
     }),
   ])
   const rws = new Set(rwRows.map((r) => r.rw).filter(Boolean)).size

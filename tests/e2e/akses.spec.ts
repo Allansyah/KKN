@@ -16,3 +16,8 @@ test("API dashboard menolak tanpa login", async ({ request }) => {
   expect((await request.get("/api/survei")).status()).toBe(401)
   expect((await request.post("/api/admin/foto")).status()).toBe(401)
 })
+
+test("halaman ganti sandi tanpa login diarahkan ke halaman masuk", async ({ page }) => {
+  await page.goto("/ganti-sandi")
+  await expect(page).toHaveURL(/\/login/)
+})

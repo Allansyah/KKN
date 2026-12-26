@@ -117,6 +117,8 @@ export default async function Page() {
       id: u.id,
       name: u.name,
       email: u.email,
+      username: u.username,
+      mustChangePassword: u.mustChangePassword,
       initials: inisial(u.name),
       roleId: u.roleId,
       roleName: u.role.name,

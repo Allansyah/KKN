@@ -111,16 +111,20 @@ model Role {
 }
 
 model User {
-  id             String   @id @default(uuid())
-  name           String
-  email          String   @unique
-  passwordHash   String
-  roleId         String
-  isActive       Boolean  @default(true)
+  id                 String   @id @default(uuid())
+  name               String
+  email              String   @unique
+  /// Nomor induk (NIM/NIP) untuk masuk tanpa email. Opsional.
+  username           String?  @unique
+  passwordHash       String
+  /// Sandi dibuat admin (akun baru atau reset): wajib diganti sendiri saat masuk.
+  mustChangePassword Boolean  @default(false)
+  roleId             String
+  isActive           Boolean  @default(true)
   /// Dinaikkan saat sandi berubah atau akun dinonaktifkan, sehingga sesi lama tidak berlaku.
-  sessionVersion Int      @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  sessionVersion     Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   role          Role              @relation(fields: [roleId], references: [id], onDelete: Restrict)
   umkm          Umkm[]            @relation("enumerator")
@@ -136,11 +140,13 @@ model User {
 
 model Category {
   id          String  @id @default(uuid())
-  referenceNo Int    @unique @default(autoincrement())
+  referenceNo Int     @unique @default(autoincrement())
   name        String  @unique
   slug        String  @unique
   description String?
   color       String  @default("#176B45") // warna pin di peta
+  /// Foto sampul kartu kategori di beranda (kunci penyimpanan foto).
+  coverKey    String?
   isActive    Boolean @default(true)
   umkm        Umkm[]
 }
@@ -148,7 +154,7 @@ model Category {
 /// Skala usaha (mikro, kecil, menengah). Internal, tidak tampil di publik.
 model BusinessScale {
   id          String  @id @default(uuid())
-  referenceNo Int    @unique @default(autoincrement())
+  referenceNo Int     @unique @default(autoincrement())
   name        String  @unique
   description String?
   sortOrder   Int     @default(0)

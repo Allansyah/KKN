@@ -18,15 +18,23 @@ const sandi = z.string().min(8, "Kata sandi minimal 8 karakter").max(72, "Kata s
 const akunSchema = z.object({
   id: z.uuid().nullable(), name: z.string().trim().min(2, "Nama minimal 2 karakter").max(80),
   email: z.string().trim().toLowerCase().pipe(z.email("Email tidak valid")), roleId: z.uuid("Pilih role"),
+  username: z.string().trim().regex(/^(\d{6,20})?$/, "NIM/NIP harus 6–20 angka").default(""),
   isActive: z.boolean(), password: z.union([z.literal(""), sandi]),
 })
 export async function saveUser(input: z.infer<typeof akunSchema>): Promise<Result> {
   return run(async () => {
     const user = await authorize("user.manage")
-    const { id, password, ...d } = akunSchema.parse(input)
+    const { id, password, username, ...rest } = akunSchema.parse(input)
+    const d = { ...rest, username: username || null }
+    const kembar = await prisma.user.findFirst({
+      where: { OR: [{ email: d.email }, ...(d.username ? [{ username: d.username }] : [])], ...(id ? { NOT: { id } } : {}) },
+      select: { email: true },
+    })
+    if (kembar) throw new UserError(kembar.email === d.email ? "Email sudah dipakai akun lain." : "NIM/NIP sudah dipakai akun lain.")
     if (!id) {
       if (!password) throw new UserError("Isi kata sandi awal.")
-      const baru = await prisma.user.create({ data: { ...d, passwordHash: await bcrypt.hash(password, 12) } })
+      // Sandi dari admin selalu sementara: pemilik akun wajib menggantinya saat pertama masuk.
+      const baru = await prisma.user.create({ data: { ...d, passwordHash: await bcrypt.hash(password, 12), mustChangePassword: true } })
       await audit(user.id, "USER_CREATE", "User", baru.id, { name: baru.name })
       return segar()
     }
@@ -39,7 +47,11 @@ export async function saveUser(input: z.infer<typeof akunSchema>): Promise<Resul
       }
       await tx.user.update({
         where: { id },
-        data: { ...d, ...(passwordHash ? { passwordHash } : {}), ...(passwordHash || !d.isActive ? { sessionVersion: { increment: 1 } } : {}) },
+        // Reset sandi oleh admin untuk akun orang lain = sandi sementara. Untuk akun sendiri tidak perlu.
+        data: {
+          ...d, ...(passwordHash ? { passwordHash, mustChangePassword: id !== user.id } : {}),
+          ...(passwordHash || !d.isActive ? { sessionVersion: { increment: 1 } } : {}),
+        },
       })
       await audit(user.id, "USER_UPDATE", "User", id, {
         name: d.name, role: lama.role.name === role.name ? role.name : `${lama.role.name} → ${role.name}`,

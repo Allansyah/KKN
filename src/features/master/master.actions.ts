@@ -10,20 +10,24 @@ import { UserError } from "@/lib/errors"
 import { rwOptions } from "./wilayah"
 import { slugify } from "@/lib/format"
 import { prisma } from "@/lib/prisma"
+import { cleanupImages } from "@/features/umkm/umkm.service"
 
 const segar = () => revalidatePath("/", "layout")
 
 const kategoriSchema = z.object({
   id: z.uuid().nullable(), name: z.string().trim().min(2, "Nama kategori minimal 2 karakter").max(60),
   description: z.string().trim().max(200), color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Warna tidak valid"), isActive: z.boolean(),
+  coverKey: z.string().regex(/^$|^[a-f0-9]{32}$/, "Foto tidak valid").default(""),
 })
 export async function saveCategory(input: z.infer<typeof kategoriSchema>): Promise<Result> {
   return run(async () => {
     const user = await authorize("category.manage")
     const { id, ...d } = kategoriSchema.parse(input)
-    const data = { ...d, slug: slugify(d.name), description: d.description || null }
+    const data = { ...d, slug: slugify(d.name), description: d.description || null, coverKey: d.coverKey || null }
+    const lama = id ? await prisma.category.findUniqueOrThrow({ where: { id }, select: { coverKey: true } }) : null
     const k = id ? await prisma.category.update({ where: { id }, data }) : await prisma.category.create({ data })
-    await audit(user.id, "CATEGORY_SAVE", "Category", k.id, { name: k.name, isActive: k.isActive })
+    if (lama?.coverKey && lama.coverKey !== k.coverKey) await cleanupImages([lama.coverKey])
+    await audit(user.id, "CATEGORY_SAVE", "Category", k.id, { name: k.name, isActive: k.isActive, sampul: !!k.coverKey })
     segar()
   })
 }
@@ -34,6 +38,7 @@ export async function deleteCategory(id: string): Promise<Result> {
       throw new UserError("Kategori masih dipakai UMKM. Nonaktifkan saja.")
     }
     const k = await prisma.category.delete({ where: { id } })
+    if (k.coverKey) await cleanupImages([k.coverKey])
     await audit(user.id, "CATEGORY_DELETE", "Category", id, { name: k.name })
     segar()
   })

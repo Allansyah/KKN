@@ -9,7 +9,7 @@ import { allow, blocked } from "@/lib/rate-limit"
 import { audit } from "@/lib/audit"
 import { UserError } from "@/lib/errors"
 import { can, type Actor, type Permission } from "@/lib/permissions"
-import { getLoginLockUntil, loginEmailSchema } from "@/lib/login-lock"
+import { findLoginUser, getLoginLockUntil, loginEmailSchema } from "@/lib/login-lock"
 
 const loginSchema = z.object({ email: loginEmailSchema, password: z.string().min(1).max(200) })
 // Hash pembanding agar waktu respons sama walau email tidak terdaftar.
@@ -31,12 +31,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // IP dari proxy server (nginx): x-real-ip, atau entri terakhir x-forwarded-for. Entri pertama bisa dipalsukan klien.
         const ip = request?.headers.get("x-real-ip")?.trim() || request?.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "lokal"
         if (blocked(`login-ip:${ip}`, 30)) return null
-        if (await getLoginLockUntil(email)) return null
-        const user = await prisma.user.findUnique({ where: { email } })
+        // `email` di sini bisa email atau nomor induk. Kunci dan catatan gagal memakai email akunnya bila ditemukan.
+        const user = await findLoginUser(email)
+        const key = user?.email ?? email
+        if (await getLoginLockUntil(key)) return null
         const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH)
         if (!user || !ok || !user.isActive) {
           allow(`login-ip:${ip}`, 30, 15 * 60_000)
-          await audit(null, "LOGIN_FAILED", "User", email)
+          await audit(null, "LOGIN_FAILED", "User", key)
           return null
         }
         await audit(user.id, "LOGIN", "User", user.id)
@@ -63,18 +65,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 export type CurrentUser = Actor & { name: string; email: string }
 
 /** Role, izin, dan status akun selalu dibaca dari database, bukan dari token. */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+const loadUser = cache(async () => {
   const s = await auth()
   if (!s?.user?.id) return null
   const u = await prisma.user.findUnique({ where: { id: s.user.id }, include: { role: true } })
   if (!u || !u.isActive || u.sessionVersion !== (s.user as { v?: number }).v) return null
-  return { id: u.id, name: u.name, email: u.email, role: u.role.name, permissions: u.role.permissions }
+  const user: CurrentUser = { id: u.id, name: u.name, email: u.email, role: u.role.name, permissions: u.role.permissions }
+  return { user, sementara: u.mustChangePassword }
 })
 
-/** Untuk halaman: alihkan bila belum masuk atau tidak berhak. */
+/**
+ * Pengguna yang sudah masuk penuh. Akun dengan sandi sementara (dibuat atau di-reset admin) dianggap BELUM masuk:
+ * semua halaman, API, dan aksi otomatis tertutup sampai sandinya diganti di /ganti-sandi.
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const r = await loadUser()
+  return r && !r.sementara ? r.user : null
+})
+
+/** Pengguna yang sudah masuk tetapi wajib mengganti sandi sementara. Hanya untuk /ganti-sandi dan aksinya. */
+export async function getPendingUser(): Promise<CurrentUser | null> {
+  const r = await loadUser()
+  return r?.sementara ? r.user : null
+}
+
+/** Untuk halaman: alihkan bila belum masuk, wajib ganti sandi, atau tidak berhak. */
 export async function requireUser(permission?: Permission): Promise<CurrentUser> {
   const u = await getCurrentUser()
-  if (!u) redirect("/login")
+  if (!u) redirect((await getPendingUser()) ? "/ganti-sandi" : "/login")
   if (permission && !can(u, permission)) redirect("/admin/dashboard")
   return u
 }
@@ -82,8 +100,7 @@ export async function requireUser(permission?: Permission): Promise<CurrentUser>
 /** Untuk server action dan route handler: lempar UserError bila tidak berhak. */
 export async function authorize(permission?: Permission): Promise<CurrentUser> {
   const u = await getCurrentUser()
-  if (!u) throw new UserError("Sesi berakhir. Silakan masuk kembali.")
+  if (!u) throw new UserError((await getPendingUser()) ? "Ganti dulu kata sandi sementara Anda." : "Sesi berakhir. Silakan masuk kembali.")
   if (permission && !can(u, permission)) throw new UserError("Anda tidak punya hak akses untuk tindakan ini.")
   return u
 }
-// pet ILUSTRASI MEDOKAN SEMMAPIR

@@ -2,7 +2,7 @@
 import { PrismaClient } from "@prisma/client"
 import bcrypt from "bcryptjs"
 import { slugify } from "../src/lib/format"
-import { ADMIN_KKN, ALL_PERMISSIONS, DEFAULT_ADMIN_KKN, SUPER_ADMIN } from "../src/lib/permissions"
+import { ADMIN_KKN, ALL_PERMISSIONS, DEFAULT_ADMIN_KKN, DEFAULT_PENGAMAT, PENGAMAT, SUPER_ADMIN } from "../src/lib/permissions"
 import { seedFormulir } from "../src/features/survei/survei.service"
 
 const prisma = new PrismaClient()
@@ -23,6 +23,7 @@ async function main() {
     create: { name: SUPER_ADMIN, description: "Super Admin Kelurahan", permissions: ALL_PERMISSIONS },
   })
   await prisma.role.upsert({ where: { name: ADMIN_KKN }, update: {}, create: { name: ADMIN_KKN, description: "Admin KKN", permissions: DEFAULT_ADMIN_KKN } })
+  await prisma.role.upsert({ where: { name: PENGAMAT }, update: {}, create: { name: PENGAMAT, description: "Pengamat (DPL)", permissions: DEFAULT_PENGAMAT } })
 
   if ((await prisma.category.count()) === 0) {
     await prisma.category.createMany({ data: KATEGORI.map(([name, color]) => ({ name, color, slug: slugify(name) })) })

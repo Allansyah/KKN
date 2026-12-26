@@ -102,12 +102,13 @@ export async function cleanupImages(keysLama: string[]) {
   const sitePhotos = new Set([siteVal.aboutPhotoKey, siteVal.heroPhotoKey].filter(Boolean))
   for (const key of new Set(keysLama)) {
     if (!key || sitePhotos.has(key)) continue
-    const [a, b, c] = await Promise.all([
+    const [a, b, c, d] = await Promise.all([
       prisma.businessImage.count({ where: { storageKey: key } }),
       prisma.productImage.count({ where: { storageKey: key } }),
       prisma.surveyAnswer.count({ where: { imageKeys: { has: key } } }),
+      prisma.category.count({ where: { coverKey: key } }),
     ])
-    if (a + b + c === 0) await deleteImage(key).catch((e) => console.error("Gagal menghapus foto", key, e))
+    if (a + b + c + d === 0) await deleteImage(key).catch((e) => console.error("Gagal menghapus foto", key, e))
   }
 }
 

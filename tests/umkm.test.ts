@@ -364,3 +364,49 @@ test("angka tampil di website di dashboard sama dengan halaman publik", async ()
   assert.equal(s.publicTotal, p.total)
   assert.equal(s.publicTotal, 1)
 })
+
+test("impor akun dari CSV: login dengan NIM, sandi sementara wajib diganti, peran DPL hanya melihat", async () => {
+  const { execFileSync } = await import("node:child_process")
+  const { mkdtempSync, writeFileSync, readdirSync, readFileSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const path = await import("node:path")
+  const bcrypt = (await import("bcryptjs")).default
+  const { findLoginUser, loginKey } = await import("../src/lib/login-lock")
+  const { parseCsv } = await import("../prisma/impor-akun")
+
+  assert.deepEqual(parseCsv('a,b\r\n"Nama, S.AP., M.AP",""""\n\n'), [["a", "b"], ["Nama, S.AP., M.AP", '"']])
+
+  const dir = mkdtempSync(path.join(tmpdir(), "impor-"))
+  const csv = path.join(dir, "tim.csv")
+  const akar = path.resolve(import.meta.dirname, "..")
+  const jalan = () => execFileSync(path.join(akar, "node_modules/.bin/tsx"), [path.join(akar, "prisma/impor-akun.ts"), csv], { cwd: dir, env: process.env, encoding: "utf8", stdio: "pipe" })
+
+  // Satu baris salah: tidak ada akun yang dibuat sama sekali.
+  writeFileSync(csv, "nomor_induk,nama,program_studi,peran\n202311420029,Allan,TI,mahasiswa\n12ab,X,TI,dosen\n")
+  assert.throws(jalan)
+  assert.equal(await prisma.user.count({ where: { username: { not: null } } }), 0)
+
+  writeFileSync(csv, 'nomor_induk,nama,program_studi,peran\n2861779680130122,"Dosen, S.AP., M.AP",,dpl\n202311420029,Allan  B,TI,mahasiswa\n')
+  assert.match(jalan(), /2 dibuat/)
+  const sandi = parseCsv(readFileSync(path.join(dir, "data-akun", readdirSync(path.join(dir, "data-akun"))[0]), "utf8"))
+  assert.equal(sandi.length, 3)
+
+  const mhs = await prisma.user.findUniqueOrThrow({ where: { username: "202311420029" }, include: { role: true } })
+  assert.equal(mhs.name, "Allan B")
+  assert.equal(mhs.role.name, "ADMIN_KKN")
+  assert.ok(mhs.mustChangePassword)
+  assert.ok(await bcrypt.compare(sandi.find((r) => r[0] === "202311420029")![4], mhs.passwordHash))
+  const dpl = await prisma.user.findUniqueOrThrow({ where: { username: "2861779680130122" }, include: { role: true } })
+  assert.equal(dpl.name, "Dosen, S.AP., M.AP")
+  assert.deepEqual(dpl.role.permissions, ["umkm.viewAll", "report.view"])
+  assert.ok(!canEditUmkm({ id: dpl.id, role: dpl.role.name, permissions: dpl.role.permissions }, { enumeratorId: mhs.id, verificationStatus: "DRAFT", deletedAt: null }))
+
+  // Login dengan NIM menemukan akun yang sama, dan kunci gagal-login dihitung per akun (email), bukan per teks yang diketik.
+  assert.equal((await findLoginUser("202311420029"))?.id, mhs.id)
+  assert.equal(await loginKey("202311420029"), mhs.email)
+  assert.equal(await loginKey("999999999"), "999999999")
+
+  // Dijalankan ulang: akun yang ada dilewati, sandinya tidak berubah.
+  assert.match(jalan(), /0 dibuat/)
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: mhs.id } })).passwordHash, mhs.passwordHash)
+})

@@ -33,6 +33,7 @@ Petugas KKN mendata di lapangan (HP, bisa offline)
 |---|---|---|
 | **Pengunjung publik** | Warga, pembeli | Melihat katalog UMKM, katalog produk, peta, profil usaha, menghubungi lewat WhatsApp. Tanpa login. |
 | **Petugas (ADMIN_KKN)** | Mahasiswa KKN | Mendata UMKM, mengirim untuk verifikasi, memperbaiki data yang diminta revisi, menambah produk yang terlupa. Hanya melihat data miliknya sendiri. |
+| **Pengamat (PENGAMAT)** | Dosen pembimbing lapangan (DPL) | Melihat ringkasan, semua data UMKM, produk, dan laporan. Tidak bisa mengubah, memverifikasi, menghapus, atau mengunduh kolom pribadi. |
 | **Super Admin** | Petugas kelurahan / koordinator | Semua izin: verifikasi, publikasi, kelola pengguna dan role, pertanyaan survei, data master, pengaturan, laporan, audit log. |
 | **Role kustom** | Misalnya "Pihak kelurahan" | Dibuat super admin dengan centang izin satu per satu (lihat bagian 8). |
 
@@ -71,7 +72,8 @@ Padanan konsep Laravel:
 | `/statistik` | Statistik publik: jumlah UMKM terverifikasi, produk, jasa, RW tercakup; grafik per kategori, per RW, dan UMKM terbit per bulan (12 bulan, zona WIB). Hanya menghitung UMKM yang lolos penyaringan publik (bagian 5.4) |
 | `/tentang` | Profil kelurahan, tentang sistem, kontak (dari Pengaturan) |
 | `/sitemap.xml`, `/robots.txt` | Peta situs untuk mesin pencari (halaman publik dan profil UMKM yang tayang). `/admin`, `/survei`, `/login`, `/api/` tidak diindeks |
-| `/login` | Masuk untuk petugas dan admin |
+| `/login` | Masuk untuk petugas dan admin, memakai email atau NIM/NIP |
+| `/ganti-sandi` | Wajib untuk akun yang sandinya masih sementara (dibuat atau di-reset admin). Selama belum diganti, semua halaman, API, dan aksi lain tertutup |
 
 ### Mode survei (PWA, untuk HP petugas)
 
@@ -199,6 +201,9 @@ Padanan konsep Laravel:
   - Peta tidak bisa digeser keluar.
   - Gaya peta diatur di `GAYA_PETA` (`src/features/peta/wilayah.ts`).
 - **Pin peta:** dikelompokkan bila berdekatan (cluster), warna per kategori.
+- **Detail produk:** klik foto produk (beranda, katalog produk, profil UMKM) membuka jendela berisi semua foto, deskripsi lengkap, pilihan/varian, ketersediaan, pre-order, pesanan khusus, dan tombol WhatsApp. Datanya sama dengan kartu (sudah disaring persetujuan pemilik).
+- **Kartu kategori di beranda:** tiga kategori yang punya UMKM tayang; yang bersampul didahulukan, lalu yang usahanya terbanyak. Sampul diunggah di Data master, kategori tanpa sampul memakai gambar bawaan di `public/beranda/` atau warna kategori.
+- **QR Code:** dibuat saat halaman dibuka dari `APP_URL` + slug, jadi selalu mengikuti domain yang sedang dipakai. Slug dikunci setelah pernah terbit. QR yang sudah tercetak berisi domain lama: bila pindah domain, isi `DOMAIN_LAMA` dan arahkan DNS domain lama ke server yang sama, maka `src/proxy.ts` mengalihkan (308) ke alamat yang sama di domain baru.
 - **Di profil UMKM:**
   - QR Code untuk ditempel di lapak.
   - Tombol bagikan.
@@ -207,13 +212,14 @@ Padanan konsep Laravel:
 
 ### 4.5 Pengelolaan
 
-- **Data master:** kategori (dengan warna pin) dan skala usaha. Kriteria skala awal mengikuti PP 7/2021; perlu dikonfirmasi ke kelurahan.
+- **Data master:** kategori (dengan warna pin dan foto sampul beranda) dan skala usaha. Kriteria skala awal mengikuti PP 7/2021; perlu dikonfirmasi ke kelurahan.
 - **Pertanyaan survei:**
   - Langkah: tambah, ganti nama, geser, hapus (khusus buatan admin).
   - Isian bawaan: ubah label/petunjuk/wajib/langkah/urutan, sembunyikan atau pulihkan. Nama usaha dan kategori terkunci.
   - Pertanyaan tambahan: 7 jenis jawaban (teks singkat, teks panjang, angka, pilih satu, pilih beberapa, ya/tidak, foto). Yang belum dijawab langsung terhapus. Yang sudah dijawab masuk **tempat sampah**: tidak tampil di formulir, jawabannya tetap tersimpan dan ikut di detail UMKM. Dari tempat sampah bisa dipulihkan (kembali dalam keadaan tersembunyi) atau dihapus permanen beserta jawabannya oleh super admin.
   - Kembalikan ke bawaan.
-- **Pengguna dan role:** akun per orang, aktif/nonaktif, role dengan centang izin per halaman.
+- **Pengguna dan role:** akun per orang (email, NIM/NIP opsional), aktif/nonaktif, role dengan centang izin per halaman. Sandi yang dibuat atau di-reset admin selalu sementara dan wajib diganti pemiliknya. Status "Belum ganti sandi" tampil di daftar.
+- **Impor akun tim:** `npm run akun:impor -- data-akun/tim.csv` (kolom `nomor_induk,nama,program_studi,peran[,email]`, peran `mahasiswa` atau `dpl`). Semua baris diperiksa dulu; satu salah, tidak ada yang dibuat. Sandi sementara acak ditulis ke `data-akun/sandi-awal-*.csv`. Folder `data-akun/` tidak ikut git karena berisi data pribadi. Akun yang sudah ada dilewati; `--reset-sandi` memberi sandi sementara baru.
 - **Pengaturan:** judul dan teks beranda, profil kelurahan, tentang, pengelola, kontak, kriteria kurasi.
 - **Laporan:**
   - Grafik per kategori, per RT/RW, status verifikasi, status publikasi, status NIB, per bulan, dan progres per petugas.
@@ -367,11 +373,12 @@ Detail di bagian 7.
 
 ### 5.11 Login dan sesi
 
-1. Kata sandi disimpan sebagai hash bcrypt.
-2. Setelah 5 kali gagal untuk satu email, login dikunci 15 menit. Percobaan gagal dihitung dari audit log.
+1. Kata sandi disimpan sebagai hash bcrypt. Masuk dengan email atau NIM/NIP (`User.username`).
+2. Setelah 5 kali gagal untuk satu akun, login dikunci 15 menit. Percobaan gagal dihitung dari audit log, selalu atas email akunnya walau yang diketik NIM, jadi berganti email/NIM tidak menambah jatah tebakan.
 3. Per alamat IP: 30 kali gagal dalam 15 menit membuat IP itu ditolak sementara (mencegah menebak banyak email). Login yang berhasil tidak dihitung. IP diambil dari `x-real-ip` atau entri terakhir `x-forwarded-for` yang dipasang proxy.
 4. Sesi JWT berlaku 12 jam.
-5. `sessionVersion` naik saat kata sandi berubah atau akun dinonaktifkan, sehingga semua sesi lama tidak berlaku.
+5. Akun dengan `mustChangePassword` dianggap belum masuk oleh `getCurrentUser()`; hanya `/ganti-sandi`, `changePassword`, dan `logout` yang terbuka.
+6. `sessionVersion` naik saat kata sandi berubah atau akun dinonaktifkan, sehingga semua sesi lama tidak berlaku.
 
 ---
 

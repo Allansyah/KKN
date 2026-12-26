@@ -1,0 +1,5 @@
+-- Login dengan nomor induk, wajib ganti sandi setelah dibuat/di-reset admin, dan foto sampul kategori.
+ALTER TABLE "User" ADD COLUMN "username" TEXT;
+ALTER TABLE "User" ADD COLUMN "mustChangePassword" BOOLEAN NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
+ALTER TABLE "Category" ADD COLUMN "coverKey" TEXT;

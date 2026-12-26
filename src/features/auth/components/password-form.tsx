@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input"
 import { changePassword } from "@/features/auth/auth.actions"
 import type { Result } from "@/lib/action"
 
-export function PasswordForm() {
+/** `sementara`: dipakai di /ganti-sandi, untuk sandi yang diberikan admin. */
+export function PasswordForm({ sementara = false }: { sementara?: boolean }) {
   const router = useRouter()
   const [d, setD] = useState({ lama: "", baru: "", ulang: "" })
   const [sibuk, mulai] = useTransition()
@@ -26,7 +27,7 @@ export function PasswordForm() {
         else toast.error(r.error)
       })
     }}>
-      {kolom("lama", "Kata sandi lama", "current-password")}{kolom("baru", "Kata sandi baru", "new-password")}{kolom("ulang", "Ulangi kata sandi baru", "new-password")}
+      {kolom("lama", sementara ? "Kata sandi sementara" : "Kata sandi lama", "current-password")}{kolom("baru", "Kata sandi baru (minimal 8 karakter)", "new-password")}{kolom("ulang", "Ulangi kata sandi baru", "new-password")}
       <Simpan sibuk={sibuk}>Ganti kata sandi</Simpan>
     </form>
   )
