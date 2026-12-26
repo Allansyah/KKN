@@ -1,8 +1,9 @@
 "use client"
 
+import { AdminSearchBar } from "@/components/admin/admin-search-bar"
+import { AdminFilters } from "@/components/admin/admin-filters"
 import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Search } from "lucide-react"
 
 const AUDIT_FILTERS = [
   { id: "", label: "Semua Aktivitas" },
@@ -63,60 +64,18 @@ export function AuditToolbar({
 
   return (
     <div className="audit-toolbar" data-pending={pending || undefined}>
-      <div className="audit-tabs" role="group" aria-label="Filter jenis aktivitas">
-        {AUDIT_FILTERS.map((filter) => {
-          const active = selectedModule === filter.id
-          return (
-            <button
-              key={filter.id || "semua"}
-              type="button"
-              aria-pressed={active}
-              className="audit-tab"
-              onClick={() => {
-                if (timerRef.current) clearTimeout(timerRef.current)
-                pushFilter({ module: filter.id })
-              }}
-            >
-              <span>{filter.label}</span>
-              <b>{counts[filter.id].toLocaleString("id-ID")}</b>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="audit-controls">
-        <label className="audit-search-field">
-          <span className="sr-only">Cari pelaku atau aktivitas</span>
-          <Search size={15} aria-hidden="true" />
-          <input
-            type="search"
-            value={text}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Cari pelaku atau aktivitas..."
-          />
-        </label>
-
-        <label className="sr-only" htmlFor="audit-role">
-          Filter role
-        </label>
-        <select
-          id="audit-role"
-          className="audit-role-select"
-          value={roleId}
-          aria-label="Filter role"
-          onChange={(e) => {
-            if (timerRef.current) clearTimeout(timerRef.current)
-            pushFilter({ role: e.target.value })
-          }}
-        >
-          <option value="">Semua Role</option>
-          {roles.map((role) => (
-            <option key={role.id} value={role.id}>
-              {role.description}
-            </option>
-          ))}
-        </select>
-      </div>
+      <AdminSearchBar
+        label="Cari pelaku atau aktivitas"
+        value={text}
+        onChange={(e) => handleSearchChange(e.target.value)}
+        placeholder="Cari pelaku atau aktivitas..."
+        onSearch={value => { if (timerRef.current) clearTimeout(timerRef.current); pushFilter({ q: value }) }}
+      >
+        <AdminFilters fields={[
+          { name: "module", label: "Jenis aktivitas", value: selectedModule, options: AUDIT_FILTERS.map(f => ({ value: f.id, label: `${f.label} (${counts[f.id]})` })) },
+          { name: "role", label: "Peran pengguna", value: roleId, all: "Semua peran", options: roles.map(r => ({ value: r.id, label: r.description })) },
+        ]} onApply={values => { if (timerRef.current) clearTimeout(timerRef.current); pushFilter(values) }}/>
+      </AdminSearchBar>
     </div>
   )
 }

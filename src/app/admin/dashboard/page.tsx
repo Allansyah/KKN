@@ -97,6 +97,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
     {s.unfinished.length > 0 && <section className="dash-panel dash-drafts"><h2>Data Anda yang belum selesai</h2>{s.unfinished.map(u =>
       <Link href={`/survei/isi?id=${u.id}`} key={u.id}>{u.businessName}<small>{VERIFICATION_LABEL[u.verificationStatus]}</small></Link>)}</section>}
     <div className="dash-bottom">
+      {can(user, "report.view") && <Link className="dash-mini" href="/admin/dashboard/statistik">Statistik UMKM</Link>}
       <Link className="dash-mini" href="/admin/dashboard?rinci=1">Ringkasan lengkap <Plus size={13}/></Link>
     </div>
   </div>

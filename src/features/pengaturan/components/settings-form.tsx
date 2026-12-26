@@ -1,5 +1,6 @@
 "use client"
 
+import { AdminFilters } from "@/components/admin/admin-filters"
 import { useRef, useState, useTransition } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -71,6 +72,7 @@ export function SettingsForm({
   initialAboutPhotoUrl?: string | null
 }) {
   const router = useRouter()
+  const [section, setSection] = useState("")
   const [d, setD] = useState(value)
   const [heroPhotoUrl, setHeroPhotoUrl] = useState<string | null>(initialHeroPhotoUrl)
   const [aboutPhotoUrl, setAboutPhotoUrl] = useState<string | null>(initialAboutPhotoUrl)
@@ -148,7 +150,13 @@ export function SettingsForm({
 
   return (
     <>
-      <form className="stg-page" onSubmit={handleSubmit}>
+      <form className="stg-page" onSubmit={handleSubmit} onInvalidCapture={event => {
+        const input = event.target as HTMLInputElement
+        if (section && !input.offsetWidth) {
+          setSection("")
+          requestAnimationFrame(() => input.focus())
+        }
+      }}>
         <header className="stg-head">
           <div>
             <h1>Pengaturan Sistem</h1>
@@ -157,14 +165,20 @@ export function SettingsForm({
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminFilters fields={[{ name: "section", label: "Bagian pengaturan", value: section, all: "Semua bagian", options: [
+              { value: "identity", label: "Identitas dan wilayah" }, { value: "frontpage", label: "Konten halaman depan" },
+              { value: "security", label: "Keamanan dan sesi" }, { value: "catalog", label: "Publikasi katalog" },
+              { value: "danger", label: "Pemeliharaan sesi" }] }]} onApply={values => setSection(values.section)}/>
           <button type="submit" className="stg-btn-save" disabled={sibuk || busyUpload}>
             {sibuk ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
             <span>{sibuk ? "Menyimpan..." : "Simpan Perubahan"}</span>
           </button>
+          </div>
         </header>
 
         {/* 1. Identitas & Wilayah Program */}
-        <section className="stg-card" aria-labelledby="stg-sec-identity">
+        <section className="stg-card" style={section && section !== "identity" ? { display: "none" } : undefined} aria-labelledby="stg-sec-identity">
           <div className="stg-card-head">
             <h2 id="stg-sec-identity">Identitas &amp; Wilayah Program</h2>
             <p>Informasi resmi yang tampil di portal publik dan laporan kelurahan.</p>
@@ -234,7 +248,7 @@ export function SettingsForm({
         </section>
 
         {/* 2. Konten & Gambar Halaman Depan */}
-        <section className="stg-card" aria-labelledby="stg-sec-frontpage">
+        <section className="stg-card" style={section && section !== "frontpage" ? { display: "none" } : undefined} aria-labelledby="stg-sec-frontpage">
           <div className="stg-card-head-row">
             <div className="stg-card-head">
               <h2 id="stg-sec-frontpage">Konten &amp; Gambar Halaman Depan</h2>
@@ -402,7 +416,7 @@ export function SettingsForm({
         </section>
 
         {/* 3. Keamanan & Kontrol Sesi */}
-        <section className="stg-card" aria-labelledby="stg-sec-security">
+        <section className="stg-card" style={section && section !== "security" ? { display: "none" } : undefined} aria-labelledby="stg-sec-security">
           <div className="stg-card-head">
             <h2 id="stg-sec-security">Keamanan &amp; Kontrol Sesi</h2>
             <p>Atur pembatasan percobaan masuk dan aturan pembuatan akun.</p>
@@ -470,7 +484,7 @@ export function SettingsForm({
         </section>
 
         {/* 4. Publikasi Katalog & Aplikasi Lapangan */}
-        <section className="stg-card" aria-labelledby="stg-sec-catalog">
+        <section className="stg-card" style={section && section !== "catalog" ? { display: "none" } : undefined} aria-labelledby="stg-sec-catalog">
           <div className="stg-card-head">
             <h2 id="stg-sec-catalog">Publikasi Katalog &amp; Aplikasi Lapangan</h2>
             <p>Pengaturan tampilan direktori publik serta sinkronisasi perangkat survei.</p>
@@ -495,7 +509,7 @@ export function SettingsForm({
         </section>
 
         {/* 5. Tindakan Pemeliharaan Sesi */}
-        <section className="stg-danger-card" aria-labelledby="stg-sec-danger">
+        <section className="stg-danger-card" style={section && section !== "danger" ? { display: "none" } : undefined} aria-labelledby="stg-sec-danger">
           <div className="stg-danger-copy">
             <h2 id="stg-sec-danger">Tindakan Pemeliharaan Sesi</h2>
             <p>Gunakan hanya saat pemeliharaan sistem atau pergantian periode KKN.</p>

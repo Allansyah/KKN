@@ -1,8 +1,10 @@
 "use client"
 
+import { AdminSearchBar } from "@/components/admin/admin-search-bar"
+import { AdminFilters } from "@/components/admin/admin-filters"
 import { useState } from "react"
 import Link from "next/link"
-import { BookOpenCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Pencil, Plus, Search } from "lucide-react"
+import { BookOpenCheck, ChevronLeft, ChevronRight, CircleCheck, Pencil, Plus } from "lucide-react"
 import { QuestionDialog } from "@/features/survei/components/question-dialog"
 import type { Skala } from "@/features/survei/components/system-field"
 import { SISTEM } from "@/features/survei/form-fields"
@@ -12,7 +14,6 @@ import { QuestionEditor, type QuestionRow } from "./question-editor"
 import { QuestionPreview } from "./question-preview"
 
 const PAGE_SIZE = 8
-const QUICK_FILTERS = 4
 
 function typeDisplay(q: QuestionRow, systemKind?: string) {
   if (q.systemKey === "titikPeta") return { label: "Koordinat GPS", accent: true }
@@ -80,9 +81,6 @@ export function QuestionDirectory({
   const start = (current - 1) * PAGE_SIZE
   const visible = filtered.slice(start, start + PAGE_SIZE)
 
-  const more = steps.slice(QUICK_FILTERS)
-  const extraSelected = more.some((s) => s.id === sectionId)
-
   const activeCount = questions.filter((q) => q.isActive).length
   const requiredCount = questions.filter((q) => q.isActive && q.required).length
   const activeStepIds = new Set(
@@ -141,64 +139,19 @@ export function QuestionDirectory({
       </section>
 
       <section className="qst-card" aria-label="Daftar pertanyaan survei">
-        <div className="qst-toolbar">
-          <div className="qst-tabs" role="group" aria-label="Filter bagian">
-            <button
-              type="button"
-              className="qst-tab"
-              aria-pressed={!sectionId}
-              onClick={() => filterSection("")}
-            >
-              Semua Bagian <b>{questions.length}</b>
-            </button>
-
-            {steps.slice(0, QUICK_FILTERS).map((s) => (
-              <button
-                type="button"
-                key={s.id}
-                className="qst-tab"
-                aria-pressed={sectionId === s.id}
-                onClick={() => filterSection(s.id)}
-              >
-                {s.name}
-              </button>
-            ))}
-
-            {more.length > 0 && (
-              <label className="qst-more" data-active={extraSelected}>
-                <select
-                  aria-label="Bagian lainnya"
-                  value={extraSelected ? sectionId : ""}
-                  onChange={(e) => filterSection(e.target.value)}
-                >
-                  <option disabled value="">
-                    Bagian lainnya
-                  </option>
-                  {more.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={13} aria-hidden="true" />
-              </label>
-            )}
-          </div>
-
-          <label className="qst-search">
-            <Search size={15} aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Cari pertanyaan"
-              placeholder="Cari pertanyaan..."
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                setPage(1)
-              }}
-            />
-          </label>
-        </div>
+        <AdminSearchBar
+          label="Cari pertanyaan"
+          placeholder="Cari pertanyaan..."
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setPage(1)
+          }}
+          onSearch={value => { setQuery(value); setPage(1) }}
+        >
+          <AdminFilters fields={[{ name: "section", label: "Bagian survei", value: sectionId, all: "Semua bagian",
+            options: steps.map(s => ({ value: s.id, label: s.name })) }]} onApply={({ section }) => filterSection(section)}/>
+        </AdminSearchBar>
 
         {visible.length === 0 ? (
           <div className="qst-empty">

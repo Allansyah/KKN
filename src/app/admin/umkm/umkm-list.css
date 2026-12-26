@@ -250,7 +250,7 @@
 /* Baris Pencarian & Dropdown */
 .umkm-controls-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(185px, 1fr) minmax(185px, 1fr);
+  grid-template-columns: minmax(160px, 1fr) auto;
   gap: 10px;
   padding: 12px 16px;
 }

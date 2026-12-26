@@ -216,7 +216,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
       </section>
 
       <ProdukToolbar
-        state={{ tab: activeTab, q, category: categoryId, pub: pubFilter }}
+        state={{ tab: activeTab, q, category: categoryId, pub: pubFilter, kind: f.kind === "SERVICE" || f.kind === "PRODUCT" ? f.kind : "" }}
         counts={{
           all: allCount,
           publicCount,

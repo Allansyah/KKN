@@ -1,8 +1,9 @@
 "use client"
 
+import { UrlAdminFilters } from "@/components/admin/admin-filters"
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { Bell, ChevronRight, ClipboardCheck, FileBarChart, History, LayoutGrid, ListTodo, Menu, Package, PanelLeft, Settings, Smartphone, Store, Tags, Users } from "lucide-react"
 import { Brand } from "@/components/layout/logos"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -23,7 +24,6 @@ export function AdminShell({ items, notices, footer, periods, canSurvey = false,
 }) {
   const path = usePathname()
   const params = useSearchParams()
-  const router = useRouter()
   const [mobile, setMobile] = useState(false)
   const [compact, setCompact] = useState(false)
   // Pilihan menu ringkas diingat di browser ini.
@@ -96,10 +96,9 @@ export function AdminShell({ items, notices, footer, periods, canSurvey = false,
             <span>Mode Survei</span>
           </Link>
         )}
-        {isDashboard && <select aria-label="Filter periode" value={periods.find(p => p.key === params.get("periode"))?.key ?? periods[0].key}
-          onChange={e => router.push(`/admin/dashboard?periode=${e.target.value}`, { scroll: false })}>
-          {periods.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
-        </select>}
+        {isDashboard && <UrlAdminFilters fields={[{ name: "periode", label: "Periode ringkasan",
+          value: periods.find(p => p.key === params.get("periode"))?.key ?? periods[0].key,
+          options: periods.map(p => ({ value: p.key, label: p.label })) }]}/>}
         <details className="adm-alerts" key={path}><summary aria-label={notices.length ? `Notifikasi, ${notices.length} baru` : "Notifikasi"}><Bell size={16}/>{notices.length > 0 && <i/>}</summary>
           <div><strong>Notifikasi</strong>{notices.length ? notices.map(n => <Link key={n.href} href={n.href}>{n.text}</Link>) : <p>Belum ada antrean baru.</p>}</div>
         </details>

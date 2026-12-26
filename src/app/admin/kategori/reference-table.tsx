@@ -1,7 +1,9 @@
 "use client"
 
+import { AdminSearchBar } from "@/components/admin/admin-search-bar"
+import { AdminFilters } from "@/components/admin/admin-filters"
 import { useState, type ReactNode } from "react"
-import { MapPin, Search, Shapes, ShieldCheck } from "lucide-react"
+import { MapPin, Shapes, ShieldCheck } from "lucide-react"
 
 export type Reference = {
   id: string; code: string; name: string; description: string; count: number; active: boolean
@@ -36,11 +38,14 @@ export function ReferenceTable({ groups }: { groups: ReferenceGroup[] }) {
       </button>
     )}</div>
     <section className="master-directory" aria-label="Daftar referensi">
-      <div className="master-tools"><div className="master-tabs" role="group" aria-label="Jenis referensi">
-        {groups.map((g, i) => <button key={g.label} type="button" aria-pressed={tab === i} onClick={() => selectTab(i)}>
-          {g.label}<b>{g.rows.length}</b>
-        </button>)}
-      </div><label className="master-search"><Search size={16}/><input type="search" aria-label="Cari kode atau nama referensi" placeholder="Cari kode atau nama..." value={search} onChange={event => setSearch(event.target.value)}/></label></div>
+      <AdminSearchBar
+        label="Cari kode atau nama referensi" placeholder="Cari kode atau nama..." value={search} onChange={event => setSearch(event.target.value)}
+        onSearch={setSearch}
+      >
+        <AdminFilters fields={[{ name: "group", label: "Jenis referensi", value: String(tab),
+        options: groups.map((g, i) => ({ value: String(i), label: `${g.label} (${g.rows.length})` })) }]}
+        onApply={({ group }) => setTab(Number(group))} />
+      </AdminSearchBar>
       <table className="master-table">
         <caption className="sr-only">Daftar {group.label}</caption>
         <thead><tr>{["Kode", "Nama Referensi", "Keterangan", "Digunakan UMKM", "Status", "Aksi"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>

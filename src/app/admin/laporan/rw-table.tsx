@@ -1,8 +1,9 @@
 "use client"
 
+import { AdminSearchBar } from "@/components/admin/admin-search-bar"
+import { AdminFilters } from "@/components/admin/admin-filters"
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import { Search } from "lucide-react"
 import type { RwRecap } from "@/features/laporan/laporan.service"
 
 type TabMode = "all" | "achieved" | "need"
@@ -33,48 +34,17 @@ export function RwTable({ rows }: { rows: RwRecap[] }) {
 
   return (
     <section className="lap-rw-card" aria-label="Rekapitulasi pendataan per wilayah RW">
-      <div className="lap-rw-toolbar">
-        <div className="lap-rw-tabs" role="tablist" aria-label="Filter status capaian RW">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "all"}
-            className={`lap-rw-tab is-all${tab === "all" ? " is-active" : ""}`}
-            onClick={() => setTab("all")}
-          >
-            Semua RW
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "achieved"}
-            className={`lap-rw-tab is-achieved${tab === "achieved" ? " is-active" : ""}`}
-            onClick={() => setTab("achieved")}
-          >
-            Target Tercapai
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "need"}
-            className={`lap-rw-tab is-need${tab === "need" ? " is-active" : ""}`}
-            onClick={() => setTab("need")}
-          >
-            Perlu Dorongan
-          </button>
-        </div>
-
-        <label className="lap-rw-search">
-          <Search size={15} aria-hidden="true" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari RW atau koordinator..."
-            aria-label="Cari RW atau koordinator"
-          />
-        </label>
-      </div>
+      <AdminSearchBar
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Cari RW atau koordinator..."
+        label="Cari RW atau koordinator"
+        onSearch={setSearch}
+      >
+        <AdminFilters fields={[{ name: "target", label: "Capaian wilayah", value: tab, options: [
+          { value: "all", label: "Semua RW" }, { value: "achieved", label: "Target tercapai" }, { value: "need", label: "Perlu dorongan" }] }]}
+          onApply={({ target }) => setTab(target as TabMode)}/>
+      </AdminSearchBar>
 
       {filtered.length === 0 ? (
         <div className="lap-empty">

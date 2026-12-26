@@ -1,8 +1,10 @@
 "use client"
 
+import { AdminSearchBar } from "@/components/admin/admin-search-bar"
+import { AdminFilters } from "@/components/admin/admin-filters"
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Pencil, Search } from "lucide-react"
+import { Pencil } from "lucide-react"
 import { toast } from "sonner"
 import { UserDialog } from "@/features/pengguna/components/pengguna-dialogs"
 import { unlockStaff } from "@/features/pengguna/pengguna.actions"
@@ -94,57 +96,18 @@ export function PenggunaTable({
 
   return (
     <section className="usr-card" aria-label="Daftar akun pengguna">
-      <div className="usr-toolbar">
-        <div className="usr-tabs" role="tablist" aria-label="Filter kelompok pengguna">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "all"}
-            className={`usr-tab is-all${tab === "all" ? " is-active" : ""}`}
-            onClick={() => setTab("all")}
-          >
-            Semua <b>{users.length}</b>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "admin"}
-            className={`usr-tab is-neutral${tab === "admin" ? " is-active" : ""}`}
-            onClick={() => setTab("admin")}
-          >
-            Admin &amp; Kelurahan
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "staff"}
-            className={`usr-tab is-neutral${tab === "staff" ? " is-active" : ""}`}
-            onClick={() => setTab("staff")}
-          >
-            Petugas KKN
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "locked"}
-            className={`usr-tab is-locked${tab === "locked" ? " is-active" : ""}`}
-            onClick={() => setTab("locked")}
-          >
-            Terkunci
-          </button>
-        </div>
-
-        <label className="usr-search">
-          <Search size={15} aria-hidden="true" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama, NIM, atau email..."
-            aria-label="Cari nama, NIM, atau email"
-          />
-        </label>
-      </div>
+      <AdminSearchBar
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Cari nama, NIM, atau email..."
+        label="Cari nama, NIM, atau email"
+        onSearch={setSearch}
+      >
+        <AdminFilters fields={[{ name: "group", label: "Kelompok pengguna", value: tab, options: [
+          { value: "all", label: `Semua pengguna (${users.length})` }, { value: "admin", label: "Admin & Kelurahan" },
+          { value: "staff", label: "Petugas KKN" }, { value: "locked", label: "Terkunci" }] }]}
+          onApply={({ group }) => setTab(group as TabMode)} />
+      </AdminSearchBar>
 
       {filtered.length === 0 ? (
         <div className="usr-empty">

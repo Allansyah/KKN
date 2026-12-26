@@ -1,7 +1,7 @@
 "use client"
 
+import { UrlAdminFilters } from "@/components/admin/admin-filters"
 import { useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
 import { Download, FileSpreadsheet, FileText, Lock } from "lucide-react"
 
 export type PeriodOption = { key: string; label: string }
@@ -17,7 +17,6 @@ export function LaporanActions({
   exportBaseQuery: Record<string, string | undefined>
   canSensitive: boolean
 }) {
-  const router = useRouter()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -47,30 +46,10 @@ export function LaporanActions({
     return `/api/admin/export?${params.toString()}`
   }
 
-  const handlePeriodChange = (value: string) => {
-    const params = new URLSearchParams()
-    if (value && value !== "all") params.set("periode", value)
-    const qs = params.toString()
-    router.push(qs ? `/admin/laporan?${qs}` : "/admin/laporan")
-  }
-
   return (
     <div className="lap-actions">
-      <div className="lap-period-wrap">
-        <select
-          aria-label="Pilih periode laporan"
-          className="lap-period-select"
-          value={period}
-          onChange={(e) => handlePeriodChange(e.target.value)}
-        >
-          {options.map((opt) => (
-            <option key={opt.key} value={opt.key}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
+      <UrlAdminFilters fields={[{ name: "periode", label: "Periode laporan", value: period,
+        options: options.map(o => ({ value: o.key, label: o.label })) }]} clear={["from", "to"]}/>
       <div className="lap-export-wrap" ref={menuRef}>
         <button
           type="button"
