@@ -2,6 +2,8 @@
  * Data DEMO untuk development. Semua baris bertanda isDemo dan namanya diawali "[DEMO]".
  * Hapus dengan: npm run db:demo:hapus
  */
+import fs from "fs/promises"
+import path from "path"
 import sharp from "sharp"
 import { prisma } from "../src/lib/prisma"
 import { saveImage } from "../src/lib/storage"
@@ -9,6 +11,19 @@ import { emptyProduct, EMPTY_UMKM, type ProductForm, type UmkmForm } from "../sr
 import { DEFAULT_SETTINGS, getSettings } from "../src/features/pengaturan/pengaturan.schema"
 import { publishUmkm, reviewUmkm, submitUmkm } from "../src/features/verifikasi/verifikasi.service"
 import { cleanupImages, saveUmkm } from "../src/features/umkm/umkm.service"
+
+const DEMO_ASSETS = path.join(process.cwd(), "prisma", "demo-assets")
+
+function slugifyAsset(value: string) {
+  return value.toLowerCase().replace(/^\[demo\]\s*/i, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+}
+
+async function assetFoto(folder: "logos" | "banners" | "gallery" | "products", name: string, altText: string) {
+  const filePath = path.join(DEMO_ASSETS, folder, `${slugifyAsset(name)}.webp`)
+  const buf = await fs.readFile(filePath).catch(() => null)
+  if (!buf) return null
+  return { ...(await saveImage(buf)), altText }
+}
 
 async function hapus() {
   const where = { umkm: { isDemo: true } }
@@ -126,14 +141,34 @@ async function main() {
     const kat = await prisma.category.findUniqueOrThrow({ where: { name: d.kat } })
     const lengkap = d.sampai !== "DRAFT"
     const products: ProductForm[] = await Promise.all(d.produk.map(async ([name, price, priceUnit], i) => ({
-      ...emptyProduct(), name, price, priceUnit, showPrice: true, kind: d.jasa ? "SERVICE" as const : "PRODUCT" as const, isFeatured: i === 0, description: "Produk contoh untuk keperluan demo.", images: [await foto(name, d.warna)],
+      ...emptyProduct(),
+      name,
+      price,
+      priceUnit,
+      showPrice: true,
+      kind: d.jasa ? "SERVICE" as const : "PRODUCT" as const,
+      isFeatured: i === 0,
+      description: "Produk contoh untuk keperluan demo.",
+      images: [await assetFoto("products", name, name) ?? await foto(name, d.warna)],
     })))
+    const logoAsset = lengkap ? await assetFoto("logos", d.nama, `Logo [DEMO] ${d.nama}`) : null
+    const bannerAsset = lengkap ? await assetFoto("banners", d.nama, `Banner profil [DEMO] ${d.nama}`) : null
+    const storefrontAsset = lengkap ? await assetFoto("banners", d.nama, `Suasana usaha [DEMO] ${d.nama}`) : null
+    const galleryAsset = lengkap ? await assetFoto("gallery", d.nama, `Dokumentasi produk [DEMO] ${d.nama}`) : null
+    const businessImages = logoAsset
+      ? [
+          { ...logoAsset, imageType: "MAIN" as const },
+          ...(bannerAsset ? [{ ...bannerAsset, imageType: "BANNER" as const }] : []),
+          ...(storefrontAsset ? [{ ...storefrontAsset, imageType: "STOREFRONT" as const }] : []),
+          ...(galleryAsset ? [{ ...galleryAsset, imageType: "PRODUCT" as const }] : []),
+        ]
+      : [{ ...(await foto(d.nama, d.warna)), imageType: "MAIN" as const }]
     const values: UmkmForm = {
       ...EMPTY_UMKM, businessName: `[DEMO] ${d.nama}`, categoryId: kat.id, rt: d.rt, rw: d.rw, products,
       ...(lengkap ? {
         ownerName: "Pemilik Contoh", privatePhone: `0800000001${n}0`, whatsapp: `0800000002${n}0`, address: "Alamat contoh", latitude: d.lat, longitude: d.lng,
         description: "Usaha contoh untuk memperlihatkan tampilan website. Bukan usaha sungguhan.", acceptsWalkIn: true, openDays: ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"], openTime: "08:00", closeTime: "17:00", paymentMethods: ["Tunai", "QRIS"],
-        nibStatus: (["NONE", "OWNED", "IN_PROGRESS"] as const)[n % 3], images: [{ ...(await foto(d.nama, d.warna)), imageType: "MAIN" as const }],
+        nibStatus: (["NONE", "OWNED", "IN_PROGRESS"] as const)[n % 3], images: businessImages,
         consents: { PROFILE: true, BUSINESS_PHOTO: true, PRODUCT_PHOTO: true, WHATSAPP: true, SOCIAL_LINKS: true, LOCATION: !d.tanpaLokasi, OWNER_NAME: false, ADMIN_DATA: true },
       } : {}),
     }
