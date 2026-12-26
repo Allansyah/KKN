@@ -1,112 +1,339 @@
-.faq-hero-subtitle {
-  margin-top: 4px;
-  max-width: 520px;
-  color: #dbe7f5;
-  font-size: 14px;
-}
-
-.faq-chip-clear {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 4px 10px 4px 14px;
-  border-radius: 999px;
+/* Gusto-Style Slider Band */
+.faq-gusto-band {
   background: #ffffff;
-  color: var(--link);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px #29619955;
-  cursor: pointer;
+  padding-block: 56px 64px;
 }
 
-.faq-chip-clear:hover {
-  background: var(--link);
-  color: #ffffff;
+.faq-gusto-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: 40px;
 }
 
-.faq-results {
-  padding-block: 24px 16px;
-}
-
-.faq-list {
+.faq-gusto-left {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.faq-item {
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: #ffffff;
-  padding: 16px 20px;
-  box-shadow: 0 1px 2px rgb(0 37 85 / 0.04);
-}
-
-.faq-item[open] {
-  border-color: #9cb8d9;
-}
-
-.faq-item summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.faq-item summary::-webkit-details-marker {
-  display: none;
-}
-
-.faq-item-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  gap: 28px;
   min-width: 0;
 }
 
-.faq-item-cat {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 11px;
+.faq-gusto-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.faq-gusto-index {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
   font-weight: 600;
-  background: #e7eef7;
-  color: var(--link);
+  color: #4f5662;
+  letter-spacing: 0.4px;
 }
 
-.faq-item-q {
-  font-family: var(--home-display), sans-serif;
-  font-size: 16px;
-  line-height: 1.4;
-  font-weight: 600;
-  color: var(--ink);
+.home-page .faq-gusto-copy h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  font-weight: 700;
+  color: #16181d;
 }
 
-.faq-chevron {
-  flex: none;
-  color: var(--link);
-  transition: transform 180ms ease;
+.faq-gusto-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 18px;
+  border-left: 1.5px solid #d5d8e2;
+  max-width: 460px;
 }
 
-.faq-item[open] .faq-chevron {
-  transform: rotate(180deg);
+.home-page .faq-gusto-detail h3 {
+  font-size: 15.5px;
+  line-height: 1.38;
+  font-weight: 700;
+  color: #16181d;
 }
 
-.faq-item-body {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #eceef3;
-}
-
-.faq-item-body p {
+.faq-gusto-detail p {
   font-size: 14px;
-  line-height: 1.7;
-  color: #2c2f36;
+  line-height: 1.65;
+  color: var(--sub);
   white-space: pre-line;
+}
+
+.faq-gusto-link {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #16181d;
+  cursor: pointer;
+}
+
+.faq-gusto-link:hover {
+  color: var(--link);
+}
+
+.faq-gusto-link svg {
+  transition: transform 150ms ease;
+}
+
+.faq-gusto-link:hover svg {
+  transform: translateX(3px);
+}
+
+/* Dots + Tombol Geser ala Gusto */
+.faq-gusto-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.faq-gusto-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.faq-gusto-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #c7cbd6;
+  cursor: pointer;
+  transition: width 220ms ease, background-color 220ms ease;
+}
+
+.faq-gusto-dot:hover {
+  background: #8a94a6;
+}
+
+.faq-gusto-dot.is-active {
+  width: 24px;
+  background: #16181d;
+}
+
+.faq-gusto-arrows {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.faq-gusto-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid #147bac;
+  background: #ffffff;
+  color: #084875;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease, opacity 150ms ease;
+}
+
+.faq-gusto-arrow:hover:not(:disabled) {
+  border-color: #084875;
+  background: #084875;
+  color: #ffffff;
+}
+
+.faq-gusto-arrow:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.faq-gusto-arrow:disabled {
+  border-color: #d2d8e2;
+  background: #f5f7fa;
+  color: #9ba5b4;
+  cursor: not-allowed;
+}
+
+/* Kolom Kanan: Dua Layer Independen (1: Background Segienam, 2: Gambar Figur Karakter) */
+.faq-gusto-stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: 420px;
+  min-width: 0;
+}
+
+.faq-stage-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.faq-gusto-poly {
+  width: min(440px, 96%);
+  height: auto;
+  transform: translateY(8px);
+}
+
+.faq-gusto-figure-clip {
+  position: relative;
+  z-index: 2;
+  width: min(440px, 95%);
+  height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.faq-gusto-figure-clip.is-enlarged {
+  width: min(455px, 98%);
+  height: 105%;
+}
+
+.faq-gusto-figure-clip.is-enlarged-01 {
+  width: min(475px, 100%);
+  height: 112%;
+}
+
+.faq-gusto-figure {
+  position: relative;
+  width: 100%;
+  height: 98%;
+  will-change: transform, opacity;
+}
+
+.faq-gusto-figure img {
+  object-fit: contain;
+  object-position: bottom center;
+}
+
+.faq-slide-mask {
+  overflow: hidden;
+  width: 100%;
+}
+
+/* Staggered Layered Fade-Slide Animation */
+@media (prefers-reduced-motion: no-preference) {
+  .faq-gusto-copy.is-animated .faq-layer-1 {
+    animation-name: faq-text-up;
+    animation-duration: 350ms;
+    animation-delay: 0ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: both;
+  }
+
+  .faq-gusto-copy.is-animated .faq-layer-2 {
+    animation-name: faq-text-up;
+    animation-duration: 350ms;
+    animation-delay: 60ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: both;
+  }
+
+  .faq-gusto-copy.is-exiting {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 220ms ease, transform 220ms ease;
+  }
+
+  /* Keluar: figur turun 12px dulu (0ms, 300ms), segienam menyusul (60ms, 320ms) */
+  .faq-gusto-figure.is-exiting {
+    animation-name: faq-figure-exit;
+    animation-duration: 300ms;
+    animation-delay: 0ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+    animation-fill-mode: both;
+  }
+
+  .faq-stage-bg-layer.is-exiting {
+    animation-name: faq-bg-exit;
+    animation-duration: 320ms;
+    animation-delay: 60ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+    animation-fill-mode: both;
+  }
+
+  /* Masuk: segienam masuk dulu (40ms, 480ms), figur menyusul naik (140ms, 520ms) */
+  .faq-stage-bg-layer.is-entering {
+    animation-name: faq-bg-enter;
+    animation-duration: 480ms;
+    animation-delay: 40ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+  }
+
+  .faq-gusto-figure.is-entering {
+    animation-name: faq-figure-enter;
+    animation-duration: 520ms;
+    animation-delay: 140ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+  }
+}
+
+@keyframes faq-text-up {
+  from {
+    opacity: var(--transition-start-opacity, 1);
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes faq-figure-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes faq-bg-exit {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+}
+
+@keyframes faq-bg-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(16px) rotate(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes faq-figure-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .faq-empty {
@@ -115,7 +342,7 @@
   text-align: center;
   gap: 8px;
   padding: 44px 20px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   background: #ffffff;
   color: var(--sub);
@@ -126,96 +353,38 @@
   color: var(--ink);
 }
 
-.faq-reset-btn {
-  margin-top: 6px;
-  min-height: 38px;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: var(--link);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
+@media (max-width: 959px) {
+  .faq-gusto-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
 
-.faq-reset-btn:hover {
-  background: var(--ink);
-}
-
-.faq-help-section {
-  padding-block: 16px 48px;
-}
-
-.faq-help-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 24px 28px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: #ffffff;
-}
-
-.faq-help-copy {
-  max-width: 580px;
-}
-
-.home-page .faq-help-copy h2 {
-  font-size: 20px;
-  line-height: 1.3;
-  color: var(--ink);
-}
-
-.faq-help-copy p {
-  margin-top: 6px;
-  font-size: 14px;
-  color: var(--sub);
-}
-
-.faq-help-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.faq-help-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: #e7eef7;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.faq-help-pill:hover {
-  background: #d5e4f5;
-}
-
-.faq-help-pill.is-outline {
-  background: #ffffff;
-  border: 1px solid var(--line);
-}
-
-.faq-help-pill.is-outline:hover {
-  background: var(--wash);
+  .faq-gusto-stage {
+    height: 360px;
+  }
 }
 
 @media (max-width: 767px) {
-  .faq-item {
-    padding: 14px 16px;
+  .faq-gusto-band {
+    padding-block: 28px 36px;
   }
 
-  .faq-item-q {
-    font-size: 15px;
+  .faq-gusto-stage {
+    height: 310px;
   }
 
-  .faq-help-card {
-    padding: 20px;
+  .faq-gusto-figure-clip {
+    width: 88%;
+    margin-inline: auto;
+  }
+
+  .faq-gusto-figure-clip.is-enlarged {
+    width: 92%;
+    height: 104%;
+  }
+
+  .faq-gusto-figure-clip.is-enlarged-01 {
+    width: 96%;
+    height: 110%;
   }
 }
