@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { CatalogFilters } from "@/features/publik/components/directory/catalog-filters"
 import { DirectoryShell, getDirectoryContext } from "@/features/publik/components/directory/directory-shell"
 import { listPins, publicStats } from "@/features/publik/publik.service"
 import { flat, type SearchParams } from "@/lib/search-params"
@@ -27,6 +26,17 @@ export default async function PetaPage({ searchParams }: { searchParams: SearchP
     ]),
   ]
 
+  const countByCategory = new Map<string, number>()
+  let openCount = 0
+  for (const pin of pins) {
+    countByCategory.set(pin.category, (countByCategory.get(pin.category) ?? 0) + 1)
+    if (pin.status === "Buka") openCount += 1
+  }
+  const categoryStats = categories.map((name) => ({
+    name,
+    count: countByCategory.get(name) ?? 0,
+  }))
+
   filter.area = filter.area?.match(/^0?([1-9])(?:-\d{2,3})?$/)?.[1]?.padStart(2, "0")
   const category = stats.categories.find(c => c.slug === filter.category || c.name === filter.category)?.name ?? filter.category
   filter.category = categories.includes(category ?? "") ? category : undefined
@@ -43,8 +53,16 @@ export default async function PetaPage({ searchParams }: { searchParams: SearchP
 
   return (
     <DirectoryShell context={context}>
-      <CatalogFilters path="/peta" filter={filter} categories={categories.map(name => ({ value: name, label: name }))} total={filtered.length} />
-      <PetaExplorer pins={filtered} isFiltered={isFiltered} initialSlug={filter.umkm} />
+      <h1 className="sr-only">Peta Sebaran UMKM</h1>
+      <PetaExplorer
+        pins={filtered}
+        totalPins={pins.length}
+        openCount={openCount}
+        categoryStats={categoryStats}
+        filter={filter}
+        isFiltered={isFiltered}
+        initialSlug={filter.umkm}
+      />
     </DirectoryShell>
   )
 }
