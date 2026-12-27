@@ -41,12 +41,12 @@ async function foto(teks: string, warna: string) {
 }
 
 const DATA: { nama: string; kat: string; warna: string; rt: string; rw: string; lat: number; lng: number; produk: [string, number, string][]; sampai: "DRAFT" | "PENDING" | "VERIFIED" | "PUBLISHED"; unggulan?: boolean; tanpaLokasi?: boolean; jasa?: boolean }[] = [
-  { nama: "Dapur Contoh", kat: "Kuliner dan makanan", warna: "#C2541B", rt: "02", rw: "01", lat: -7.3052, lng: 112.7831, produk: [["Nasi campur", 15000, "porsi"], ["Sambal botol", 25000, "botol"]], sampai: "PUBLISHED", unggulan: true },
-  { nama: "Es Contoh Segar", kat: "Minuman", warna: "#1F7A8C", rt: "01", rw: "03", lat: -7.3079, lng: 112.7868, produk: [["Es kopi susu", 12000, "gelas"]], sampai: "PUBLISHED", unggulan: true },
-  { nama: "Jahit Contoh Rapi", kat: "Fashion dan pakaian", warna: "#8E3B7A", rt: "04", rw: "02", lat: -7.3101, lng: 112.7822, produk: [["Jahit seragam", 120000, "setel"]], sampai: "PUBLISHED", jasa: true },
-  { nama: "Anyaman Contoh", kat: "Kerajinan", warna: "#9A6B16", rt: "03", rw: "05", lat: -7.3036, lng: 112.7889, produk: [["Tas anyam", 85000, "pcs"]], sampai: "PUBLISHED", tanpaLokasi: true },
-  { nama: "Servis Contoh", kat: "Jasa", warna: "#2F5DA8", rt: "02", rw: "04", lat: -7.3088, lng: 112.7801, produk: [["Servis AC", 75000, "unit"]], sampai: "VERIFIED", jasa: true },
-  { nama: "Kue Contoh", kat: "Kuliner dan makanan", warna: "#C2541B", rt: "05", rw: "03", lat: -7.3066, lng: 112.7842, produk: [["Kue lapis", 3000, "potong"]], sampai: "PENDING" },
+  { nama: "Dapur Contoh", kat: "Kuliner dan makanan", warna: "#C2541B", rt: "02", rw: "01", lat: -7.3052, lng: 112.7831, produk: [["Botok tempe", 6000, "bungkus"], ["Sambal pencit", 20000, "botol"]], sampai: "PUBLISHED", unggulan: true },
+  { nama: "Es Contoh Segar", kat: "Minuman", warna: "#1F7A8C", rt: "01", rw: "03", lat: -7.3079, lng: 112.7868, produk: [["Es rosela", 8000, "gelas"]], sampai: "PUBLISHED", unggulan: true },
+  { nama: "Busana Contoh", kat: "Fashion dan pakaian", warna: "#8E3B7A", rt: "04", rw: "02", lat: -7.3101, lng: 112.7822, produk: [["Rok lilit batik", 95000, "pcs"]], sampai: "PUBLISHED" },
+  { nama: "Anyaman Contoh", kat: "Kerajinan", warna: "#9A6B16", rt: "03", rw: "05", lat: -7.3036, lng: 112.7889, produk: [["Kipas tangan", 15000, "pcs"]], sampai: "PUBLISHED", tanpaLokasi: true },
+  { nama: "Setrika Contoh", kat: "Jasa", warna: "#2F5DA8", rt: "02", rw: "04", lat: -7.3088, lng: 112.7801, produk: [["Setrika pakaian", 7000, "kg"]], sampai: "VERIFIED", jasa: true },
+  { nama: "Lauk Contoh", kat: "Kuliner dan makanan", warna: "#C2541B", rt: "05", rw: "03", lat: -7.3066, lng: 112.7842, produk: [["Pepes tongkol", 12000, "bungkus"]], sampai: "PENDING" },
   { nama: "Toko Contoh Baru", kat: "Perdagangan", warna: "#176B45", rt: "", rw: "", lat: -7.3066, lng: 112.7842, produk: [], sampai: "DRAFT" },
   {
     nama: "Dapur Rantang Semampir", kat: "Kuliner dan makanan", warna: "#C2541B",
@@ -162,7 +162,8 @@ async function main() {
           ...(storefrontAsset ? [{ ...storefrontAsset, imageType: "STOREFRONT" as const }] : []),
           ...(galleryAsset ? [{ ...galleryAsset, imageType: "PRODUCT" as const }] : []),
         ]
-      : [{ ...(await foto(d.nama, d.warna)), imageType: "MAIN" as const }]
+      // Tanpa logo: foto produk pertama menjadi foto utama, supaya kartu usaha tetap berfoto asli.
+      : [{ ...((d.produk[0] && await assetFoto("products", d.produk[0][0], `[DEMO] ${d.nama}`)) || await foto(d.nama, d.warna)), imageType: "MAIN" as const }]
     const values: UmkmForm = {
       ...EMPTY_UMKM, businessName: `[DEMO] ${d.nama}`, categoryId: kat.id, rt: d.rt, rw: d.rw, products,
       ...(lengkap ? {

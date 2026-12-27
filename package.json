@@ -16,6 +16,7 @@
     "db:demo": "tsx --env-file=.env prisma/seed-demo.ts",
     "db:demo:hapus": "tsx --env-file=.env prisma/seed-demo.ts --hapus",
     "akun:impor": "tsx --env-file=.env prisma/impor-akun.ts",
+    "data:reset-uji": "tsx --env-file=.env prisma/reset-data-uji.ts",
     "backup": "bash scripts/backup.sh",
     "test:e2e": "playwright test"
   },
