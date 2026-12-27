@@ -50,7 +50,7 @@ export default async function Home() {
         {s.heroPhotoKey && <Image fill priority src={imageUrl(s.heroPhotoKey)} alt="" sizes="100vw" className="home-hero-cover" />}
         <h1>{heading.map((part, i) => i % 2 ? <em key={i}>{part}</em> : part)}</h1>
         <p>{s.heroText}</p>
-        <form role="search" action="/umkm"><Search size={20} /><input type="search" name="q" aria-label="Cari UMKM, produk, atau wilayah RW" placeholder="Cari warung, produk, atau RW..." /><button>Cari</button></form>
+        <form role="search" action="/umkm"><Search size={20} /><input type="search" name="q" aria-label="Cari UMKM, produk, atau wilayah RW" placeholder="Cari warung, atau RW..." /><button>Cari</button></form>
       </section>
 
       {tiles.length > 0 && <section id="kategori" className="home-section home-categories"><div className="home-wrap">
