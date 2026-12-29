@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
+import Image from "next/image"
+import surabaya from "../../../../../public/asset/City_of_Surabaya_Logo.svg.webp"
 import { Instrument_Sans, Red_Hat_Display } from "next/font/google"
 import { Mail, MapPin, Phone } from "lucide-react"
 import { Brand, Partners } from "@/components/layout/logos"
@@ -15,8 +17,11 @@ import "./beranda.css"
 const body = Instrument_Sans({ subsets: ["latin"], variable: "--home-body" })
 const display = Red_Hat_Display({ subsets: ["latin"], variable: "--home-display" })
 
-function HomeBrand() {
-  return <Link href="/" className="home-brand"><Brand className="h-9 md:h-11" /></Link>
+function HomeBrand({ withCity = false }: { withCity?: boolean }) {
+  return <Link href="/" className="home-brand items-center gap-3">
+    {withCity && <Image src={surabaya} alt="Pemerintah Kota Surabaya" className="h-9 w-auto shrink-0 md:h-11" sizes="40px" priority />}
+    <Brand className="h-9 md:h-11" />
+  </Link>
 }
 
 export async function getDirectoryContext() {
@@ -32,7 +37,7 @@ export function DirectoryShell({ context, children }: {
   const menu = MENU.filter(([href]) => mapEnabled || href !== "/peta")
   return <ScrollReveal className={`home-page ${body.variable} ${display.variable}`}>
     <a className="home-skip" href="#isi">Langsung ke isi</a>
-    <header className="home-header"><div className="home-wrap"><HomeBrand />
+    <header className="home-header"><div className="home-wrap"><HomeBrand withCity />
       <div className="home-wide-nav"><PublicNav menu={menu} name={name} /></div>
       <MobileNav menu={menu} name={name} /></div></header>
     <main id="isi">
