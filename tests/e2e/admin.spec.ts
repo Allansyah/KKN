@@ -15,6 +15,17 @@ test("semua halaman dashboard terbuka tanpa error", async ({ page }) => {
   }
 })
 
+test("tombol keluar berfungsi di desktop dan di menu HP", async ({ page }, info) => {
+  await masuk(page)
+  if (info.project.name === "hp") {
+    await page.getByRole("button", { name: "Buka menu" }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Keluar" }).click()
+  } else {
+    await page.locator(".adm-side").getByRole("button", { name: "Keluar" }).click()
+  }
+  await expect(page).toHaveURL(/\/login/)
+})
+
 test("ekspor CSV, Excel, dan PDF", async ({ page }) => {
   await masuk(page)
   for (const f of ["csv", "xlsx", "pdf"]) expect((await page.request.get(`/api/admin/export?format=${f}`)).status(), f).toBe(200)

@@ -83,7 +83,9 @@ export function AdminShell({ items, notices, footer, periods, canSurvey = false,
           <SheetContent side="left" className="adm-mobile-side" aria-describedby={undefined}>
             <SheetTitle className="sr-only">Menu admin</SheetTitle>
             <Link href="/" aria-label="Ke website publik"><Brand className="h-9" /></Link>
-            {nav()}<div className="adm-side-foot" onClick={() => setMobile(false)}>{surveyLink}{footer}</div>
+            {/* Menu ditutup hanya saat tautan ditekan. Tombol Keluar ada di dalam form: bila menu ditutup saat
+                itu juga, form ikut hilang dari halaman sebelum terkirim, sehingga keluar tidak pernah terjadi. */}
+            {nav()}<div className="adm-side-foot" onClick={e => { if ((e.target as HTMLElement).closest("a")) setMobile(false) }}>{surveyLink}{footer}</div>
           </SheetContent>
         </Sheet></div>
         {isEdit ? <nav className="adm-crumb" aria-label="Lokasi halaman"><Store size={14}/><Link href="/admin/umkm">Data UMKM</Link><ChevronRight size={12}/><span aria-current="page">Edit Detail UMKM</span>
